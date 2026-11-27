@@ -69,7 +69,7 @@ function CheckCard({ target, check, settings, reads, draft, errors, onChange: em
           <Mono sx={{ fontWeight: 600, fontSize: 13.5 }}>{legacy ? `${target} / ${check}` : check}</Mono>
           {(reads?.length > 0 || !enabled) && (
             <Typography variant="caption" sx={{ display: 'block', color: fd.subtle }}>
-              {[!enabled && 'Disabled · not run', reads?.length > 0 && `Reads ${reads.join(', ')}`].filter(Boolean).join(' · ')}
+              {[!enabled && 'Disabled · not run', reads?.length > 0 && `Reads ${[...new Set(reads.map((r) => r.table))].join(', ')}`].filter(Boolean).join(' · ')}
             </Typography>
           )}
         </Box>
