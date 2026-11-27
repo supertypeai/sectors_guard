@@ -160,6 +160,16 @@ export const validationAPI = {
   runAllRPCValidation: () => api.post('/validation/run/rpc-functions'),
 };
 
+export const guardAPI = {
+  manifest: () => api.get('/guard/manifest'),
+  findings: (params) => api.get('/guard/findings', { params }),
+  ack: (fp, actor, note) => api.post(`/guard/findings/${fp}/ack`, { actor, note }),
+  resolve: (fp, actor, note) => api.post(`/guard/findings/${fp}/resolve`, { actor, note }),
+  snooze: (fp, actor, note, days) => api.post(`/guard/findings/${fp}/snooze`, { actor, note, days }),
+  saveSetting: (body) => api.put('/guard/settings', body),
+  audit: () => api.get('/guard/settings/audit'),
+};
+
 // Sheet monitoring API
 export const sheetAPI = {
   getSheetJson: (sheet = 'workflows') => api.get('/sheet', { params: { format: 'json', sheet } }),

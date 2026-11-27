@@ -4,6 +4,7 @@ import {
     Dashboard as DashboardIcon,
     Logout as LogoutIcon,
     Settings as SettingsIcon,
+    Shield as ShieldIcon,
     Timeline as TimelineIcon,
     BarChart as VisualizationIcon,
 } from '@mui/icons-material';
@@ -33,6 +34,11 @@ const menuItems = [
     path: '/validation-results',
   },
   {
+    text: 'Guard',
+    icon: <ShieldIcon />,
+    path: '/guard',
+  },
+  {
     text: 'RPC Functions',
     icon: <CodeIcon />,
     path: '/rpc-validation',
@@ -48,7 +54,7 @@ const menuItems = [
     path: '/workflows',
   },
   {
-    text: 'Table Configuration',
+    text: 'Email Recipients',
     icon: <SettingsIcon />,
     path: '/table-configuration',
   },

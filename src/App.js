@@ -4,6 +4,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import Navigation from './components/Navigation';
 import Access from './pages/Access';
 import Dashboard from './pages/Dashboard';
+import Guard from './pages/Guard';
 import RPCValidation from './pages/RPCValidation';
 import TableConfiguration from './pages/TableConfiguration';
 import ValidationResults from './pages/ValidationResults';
@@ -133,6 +134,11 @@ function App() {
               <Route path="/rpc-validation" element={
                 <ProtectedRoute>
                   <RPCValidation />
+                </ProtectedRoute>
+              } />
+              <Route path="/guard" element={
+                <ProtectedRoute>
+                  <Guard />
                 </ProtectedRoute>
               } />
             </Routes>
