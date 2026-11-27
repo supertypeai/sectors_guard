@@ -160,15 +160,25 @@ export const validationAPI = {
   runAllRPCValidation: () => api.post('/validation/run/rpc-functions'),
 };
 
+const data = (p) => p.then((r) => r.data);
+
 export const guardAPI = {
-  manifest: () => api.get('/guard/manifest'),
-  findings: (params) => api.get('/guard/findings', { params }),
-  ack: (fp, actor, note) => api.post(`/guard/findings/${fp}/ack`, { actor, note }),
-  resolve: (fp, actor, note) => api.post(`/guard/findings/${fp}/resolve`, { actor, note }),
-  snooze: (fp, actor, note, days) => api.post(`/guard/findings/${fp}/snooze`, { actor, note, days }),
-  reviewNote: (id, actor, label) => api.post(`/guard/notes/${id}/review`, { actor, label }),
-  saveSetting: (body) => api.put('/guard/settings', body),
-  audit: () => api.get('/guard/settings/audit'),
+  manifest: () => data(api.get('/guard/manifest')),
+  overview: () => data(api.get('/guard/overview')),
+  findings: (params) => data(api.get('/guard/findings', { params })),
+  groups: (params) => data(api.get('/guard/findings/groups', { params })),
+  finding: (fp) => data(api.get(`/guard/findings/${fp}`)),
+  bulk: (body) => data(api.post('/guard/findings/bulk', body)),
+  reviewNote: (id, actor, label) => data(api.post(`/guard/notes/${id}/review`, { actor, label })),
+  saveSetting: (body) => data(api.put('/guard/settings', body)),
+  runNow: (targets, actor) => data(api.post('/guard/run', { targets, actor })),
+  runs: (params) => data(api.get('/guard/runs', { params })),
+  run: (id) => data(api.get(`/guard/runs/${id}`)),
+  exceptions: () => data(api.get('/guard/exceptions')),
+  previewException: (params) => data(api.get('/guard/exceptions/preview', { params })),
+  addException: (body) => data(api.post('/guard/exceptions', body)),
+  deleteException: (id, actor) => data(api.post(`/guard/exceptions/${id}/delete`, { actor })),
+  activity: (params) => data(api.get('/guard/activity', { params })),
 };
 
 // Sheet monitoring API
