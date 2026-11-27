@@ -166,6 +166,7 @@ export const guardAPI = {
   ack: (fp, actor, note) => api.post(`/guard/findings/${fp}/ack`, { actor, note }),
   resolve: (fp, actor, note) => api.post(`/guard/findings/${fp}/resolve`, { actor, note }),
   snooze: (fp, actor, note, days) => api.post(`/guard/findings/${fp}/snooze`, { actor, note, days }),
+  reviewNote: (id, actor, label) => api.post(`/guard/notes/${id}/review`, { actor, label }),
   saveSetting: (body) => api.put('/guard/settings', body),
   audit: () => api.get('/guard/settings/audit'),
 };

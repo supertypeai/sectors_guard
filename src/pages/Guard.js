@@ -1,7 +1,8 @@
+import { ExpandMore } from '@mui/icons-material';
 import {
-  Alert, Box, Button, Card, CardContent, CardHeader, Chip, Dialog, DialogActions, DialogContent,
-  DialogTitle, MenuItem, Stack, Switch, Tab, Table, TableBody, TableCell, TableHead, TableRow, Tabs,
-  TextField, Typography,
+  Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Card, CardContent, CardHeader, Chip, Dialog,
+  DialogActions, DialogContent, DialogTitle, MenuItem, Stack, Switch, Tab, Table, TableBody, TableCell, TableHead,
+  TableRow, Tabs, TextField, Tooltip, Typography,
 } from '@mui/material';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from 'react-query';
@@ -21,6 +22,35 @@ const errorText = (e) => {
 };
 
 const when = (ts) => (ts ? new Date(ts).toLocaleString() : '');
+const LABELS = { real_error: 'Real error', expected: 'Expected', needs_person: 'Needs a person' };
+const LABEL_COLOR = { real_error: 'error', expected: 'success', needs_person: 'warning' };
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+const schedule = (t) => {
+  const hours = t.hours_wib.map((h) => `${String(h).padStart(2, '0')}:00`).join(', ');
+  return `${hours} WIB${t.weekdays.length ? ` on ${t.weekdays.map((d) => DAYS[d]).join(', ')}` : ''}`;
+};
+
+function NoteCell({ note, actor, onReview }) {
+  if (!note) return <Typography variant="caption" color="text.secondary">No note</Typography>;
+  const reviewed = note.reviewed_label;
+  return (
+    <Stack spacing={0.5} alignItems="flex-start">
+      <Tooltip title={note.explanation || ''}>
+        <Chip size="small" label={LABELS[note.label]} color={LABEL_COLOR[note.label]} variant="outlined" />
+      </Tooltip>
+      <TextField select size="small" label="Your label" value={reviewed || ''} disabled={!actor}
+        onChange={(e) => onReview(note.id, e.target.value)} sx={{ minWidth: 150 }}>
+        {Object.entries(LABELS).map(([k, v]) => <MenuItem key={k} value={k}>{v}</MenuItem>)}
+      </TextField>
+      {reviewed && (
+        <Typography variant="caption" color={reviewed === note.label ? 'success.main' : 'error.main'}>
+          {reviewed === note.label ? 'Agreed' : 'Disagreed'}
+        </Typography>
+      )}
+    </Stack>
+  );
+}
 
 function SettingInput({ spec, value, onChange }) {
   if (spec.type === 'bool') return <Switch checked={!!value} onChange={(e) => onChange(e.target.checked)} />;
@@ -77,11 +107,28 @@ function SettingsTab({ actor }) {
   };
   return (
     <Stack spacing={2}>
-      {manifest.data.targets.flatMap((t) => t.checks.map((c) => (
-        <SettingsCard key={`${t.name}/${c.name}`} title={`${t.name} · ${c.name}`}
-          subtitle={`Tier ${t.tier} · ${t.owner} · ${t.description}`} target={t.name} check={c.name}
-          settings={c.settings} actor={actor} onSaved={refresh} />
-      )))}
+      <Box>
+        {manifest.data.targets.map((t) => (
+          <Accordion key={t.name} disableGutters TransitionProps={{ unmountOnExit: true }}>
+            <AccordionSummary expandIcon={<ExpandMore />}>
+              <Stack>
+                <Typography variant="subtitle1">{`${t.name} · ${t.checks.length} checks`}</Typography>
+                <Typography variant="caption" color="text.secondary">
+                  {`Tier ${t.tier} · ${t.owner} · ${schedule(t)} · ${t.description}`}
+                </Typography>
+              </Stack>
+            </AccordionSummary>
+            <AccordionDetails>
+              <Stack spacing={2}>
+                {t.checks.map((c) => (
+                  <SettingsCard key={c.name} title={c.name} target={t.name} check={c.name}
+                    settings={c.settings} actor={actor} onSaved={refresh} />
+                ))}
+              </Stack>
+            </AccordionDetails>
+          </Accordion>
+        ))}
+      </Box>
       {manifest.data.legacy.map((l) => (
         <SettingsCard key={`${l.target}/${l.check}`} title={`${l.target} · ${l.check}`} subtitle="Existing validator"
           target={l.target} check={l.check} settings={l.settings} actor={actor} onSaved={refresh} />
@@ -134,7 +181,7 @@ function FindingsTab({ actor }) {
           <TableHead>
             <TableRow>
               <TableCell>Severity</TableCell><TableCell>Target / check</TableCell><TableCell>Message</TableCell>
-              <TableCell>First seen</TableCell><TableCell>State</TableCell><TableCell />
+              <TableCell>First seen</TableCell><TableCell>State</TableCell><TableCell>Layer 2</TableCell><TableCell />
             </TableRow>
           </TableHead>
           <TableBody>
@@ -147,6 +194,10 @@ function FindingsTab({ actor }) {
                 <TableCell>
                   {f.state}{snoozed(f) ? ` (snoozed: ${f.snooze_reason})` : ''}
                   {f.ack_by && <Typography variant="caption" display="block">{`${f.ack_by} · ${when(f.ack_at)}`}</Typography>}
+                </TableCell>
+                <TableCell>
+                  <NoteCell note={f.note} actor={actor}
+                    onReview={(id, label) => act.mutate({ fn: guardAPI.reviewNote, args: [id, actor, label] })} />
                 </TableCell>
                 <TableCell>
                   {f.state !== 'resolved' && (
