@@ -31,15 +31,15 @@ const schedule = (t) => {
   return `${hours} WIB${t.weekdays.length ? ` on ${t.weekdays.map((d) => DAYS[d]).join(', ')}` : ''}`;
 };
 
-function NoteCell({ note, actor, onReview }) {
+function NoteCell({ note, actor, busy, onReview }) {
   if (!note) return <Typography variant="caption" color="text.secondary">No note</Typography>;
   const reviewed = note.reviewed_label;
   return (
     <Stack spacing={0.5} alignItems="flex-start">
-      <Tooltip title={note.explanation || ''}>
-        <Chip size="small" label={LABELS[note.label]} color={LABEL_COLOR[note.label]} variant="outlined" />
+      <Tooltip title={[note.explanation, note.evidence].filter(Boolean).join(' — ')}>
+        <Chip size="small" label={LABELS[note.label] || note.label} color={LABEL_COLOR[note.label]} variant="outlined" />
       </Tooltip>
-      <TextField select size="small" label="Your label" value={reviewed || ''} disabled={!actor}
+      <TextField select size="small" label="Your label" value={reviewed || ''} disabled={!actor || busy}
         onChange={(e) => onReview(note.id, e.target.value)} sx={{ minWidth: 150 }}>
         {Object.entries(LABELS).map(([k, v]) => <MenuItem key={k} value={k}>{v}</MenuItem>)}
       </TextField>
@@ -196,7 +196,7 @@ function FindingsTab({ actor }) {
                   {f.ack_by && <Typography variant="caption" display="block">{`${f.ack_by} · ${when(f.ack_at)}`}</Typography>}
                 </TableCell>
                 <TableCell>
-                  <NoteCell note={f.note} actor={actor}
+                  <NoteCell note={f.note} actor={actor} busy={act.isLoading}
                     onReview={(id, label) => act.mutate({ fn: guardAPI.reviewNote, args: [id, actor, label] })} />
                 </TableCell>
                 <TableCell>
