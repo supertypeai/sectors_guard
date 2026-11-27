@@ -21,7 +21,7 @@ import { Link as RouterLink } from 'react-router-dom';
 import { validationAPI } from '../services/api';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const CARD_SX = { mb: 3, backgroundColor: '#1a1a2e', border: '1px solid rgba(255, 255, 255, 0.1)' };
+const CARD_SX = { mb: 3 };
 
 function TableConfiguration() {
   const [tables, setTables] = useState([]);
@@ -76,7 +76,7 @@ function TableConfiguration() {
 
   return (
     <Box sx={{ maxWidth: 900, mx: 'auto' }}>
-      <Typography variant="h4" gutterBottom sx={{ color: '#ffffff', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 2 }}>
+      <Typography variant="h4" gutterBottom sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 2 }}>
         <SettingsIcon sx={{ fontSize: 40 }} />
         Email Recipients
       </Typography>

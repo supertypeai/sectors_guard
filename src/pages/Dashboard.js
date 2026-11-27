@@ -298,7 +298,7 @@ function Dashboard() {
           <Grid item xs={12} md={8}>
             <Card>
               {/* <CardContent sx={{ p: 4 }}>
-                <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, color: '#ffffff' }}>
+                <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
                   Validation Trends
                 </Typography> */}
                 <ValidationTrendsChart data={chartTrends} loading={trendsLoading} />
