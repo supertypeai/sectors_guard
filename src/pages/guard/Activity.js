@@ -1,6 +1,6 @@
 import {
-  CheckCircleOutline, DeleteOutline, Download, EventRepeat, KeyboardArrowDown, Label, PlayArrow, Replay,
-  ShieldOutlined, SnoozeOutlined, Tune, Visibility,
+  ChatBubbleOutline, CheckCircleOutline, DeleteOutline, Download, EventRepeat, KeyboardArrowDown, Label, PlayArrow,
+  Replay, ReportGmailerrorred, ShieldOutlined, SnoozeOutlined, Tune, Undo, Visibility,
 } from '@mui/icons-material';
 import {
   Avatar, Box, Button, Collapse, Link, Menu, MenuItem, Stack, Table, TableBody, TableCell, TableRow, Typography,
@@ -14,18 +14,20 @@ import { useManifest, useSearchText } from '../../guard/queries';
 import useUrlParams from '../../guard/useUrlParams';
 import {
   chipSx, EmptyState, ErrorState, FilterMenu, KV, Mono, NoMatches, PageHeader, Pager, Panel, RelTime, RowsSkeleton,
-  SearchField,
+  SearchField, ViaBadge,
 } from '../../guard/ui';
 import { guardAPI } from '../../services/api';
 import { fd } from '../../theme';
 
-const DEFAULTS = { q: '', actor: [], action: [], target: [], since: '', limit: 50, offset: 0, open: '' };
+const DEFAULTS = { q: '', actor: [], action: [], target: [], via: [], since: '', limit: 50, offset: 0, open: '' };
+const SOURCES = [{ value: 'mcp', label: 'Claude (MCP)' }, { value: 'ui', label: 'People in the app' }];
 
 export const ACTIONS = {
   ack: ['Acknowledged', Visibility], snooze: ['Snoozed', SnoozeOutlined], resolve: ['Resolved', CheckCircleOutline],
   reopen: ['Reopened', Replay], label: ['Labelled', Label], setting: ['Changed a setting', Tune],
   run: ['Ran checks', PlayArrow], exception_add: ['Added an exception', ShieldOutlined],
-  exception_delete: ['Deleted an exception', DeleteOutline],
+  exception_delete: ['Deleted an exception', DeleteOutline], undo: ['Undid', Undo],
+  comment: ['Commented', ChatBubbleOutline], report: ['Reported an issue', ReportGmailerrorred],
 };
 
 const PRESETS = [['', 'All time'], ['today', 'Today'], ['7', 'Last 7 days'], ['30', 'Last 30 days']];
@@ -45,6 +47,10 @@ function Detail({ e }) {
     <Box sx={{ px: 7, py: 1.5, bgcolor: fd.bg }}>
       <KV rows={[
         e.action === 'setting' && ['Setting', <Mono key="s">{`${d.name}: ${json(d.old)} → ${json(d.new)}`}</Mono>],
+        e.action === 'comment' && ['Comment', <Typography key="t" variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>{d.text}</Typography>],
+        e.action === 'report' && d.details && ['Details', <Typography key="t" variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>{d.details}</Typography>],
+        e.action === 'undo' && ['Undoes', `${ACTIONS[d.action]?.[0] || d.action} · event #${d.undoes}`],
+        d.via && ['Source', d.via === 'mcp' ? 'Claude over MCP' : 'The app'],
         e.action === 'run' && d.checks && ['Checks', Object.entries(d.checks).map(([c, s]) => `${c} ${s}`).join(' · ')],
         e.action === 'exception_delete' && d.row && ['Deleted', <Mono key="r">{`${JSON.stringify(d.row.match)} until ${d.row.expires}`}</Mono>],
         e.check_name && ['Check', <Mono key="c">{`${e.target} / ${e.check_name}`}</Mono>],
@@ -72,12 +78,12 @@ export default function Activity() {
   const [dateAnchor, setDateAnchor] = useState(null);
   const manifest = useManifest();
   const filters = { q: p.q || undefined, actor: p.actor.join(',') || undefined, action: p.action.join(',') || undefined,
-    target: p.target.join(',') || undefined, since: sinceOf(p.since) };
+    target: p.target.join(',') || undefined, via: p.via[0], since: sinceOf(p.since) };
   const params = { ...filters, limit: p.limit, offset: p.offset };
   const { data, isLoading, error, refetch } = useQuery(['guard', 'activity', params], () => guardAPI.activity(params),
     { keepPreviousData: true });
-  const filtered = p.q || p.actor.length || p.action.length || p.target.length || p.since;
-  const clear = () => set({ q: '', actor: [], action: [], target: [], since: '' });
+  const filtered = p.q || p.actor.length || p.action.length || p.target.length || p.via.length || p.since;
+  const clear = () => set({ q: '', actor: [], action: [], target: [], via: [], since: '' });
 
   const exportCsv = async () => {
     try {
@@ -94,7 +100,7 @@ export default function Activity() {
   let lastDay = null;
   return (
     <>
-      <PageHeader title="Activity" subtitle="Every acknowledgement, snooze, setting change, exception and manual run"
+      <PageHeader title="Activity" subtitle="Everything people and Claude changed, newest first"
         actions={<Button variant="outlined" size="small" startIcon={<Download />} onClick={exportCsv}
           disabled={!data?.total}>Export CSV</Button>} />
       <Stack direction="row" spacing={1} sx={{ mb: 1.5 }} flexWrap="wrap" useFlexGap>
@@ -103,6 +109,7 @@ export default function Activity() {
           options={(data?.actors || []).map((a) => ({ value: a }))} />
         <FilterMenu label="Action" value={p.action} onChange={(v) => set({ action: v })}
           options={Object.entries(ACTIONS).map(([value, [label]]) => ({ value, label }))} />
+        <FilterMenu label="Source" single value={p.via} onChange={(v) => set({ via: v })} options={SOURCES} />
         <FilterMenu label="Target" value={p.target} onChange={(v) => set({ target: v })}
           options={(manifest.data?.targets || []).map((t) => ({ value: t.name, mono: true }))} />
         <Box component="button" onClick={(e) => setDateAnchor(e.currentTarget)}
@@ -152,6 +159,7 @@ export default function Activity() {
                             {e.actor.slice(0, 1).toUpperCase()}
                           </Avatar>
                           <Typography variant="body2" noWrap sx={{ fontWeight: 500 }}>{e.actor}</Typography>
+                          <ViaBadge event={e} />
                         </Stack>
                       </TableCell>
                       <TableCell sx={{ maxWidth: 0, width: '100%' }}>

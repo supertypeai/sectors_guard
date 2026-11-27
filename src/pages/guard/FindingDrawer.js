@@ -1,6 +1,6 @@
 import { AutoAwesome, Close } from '@mui/icons-material';
 import {
-  Box, Button, Divider, Drawer, IconButton, MenuItem, Skeleton, Stack, TextField, Typography,
+  Box, Button, ButtonBase, Divider, Drawer, IconButton, MenuItem, Skeleton, Stack, TextField, Typography,
 } from '@mui/material';
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from 'react-query';
@@ -8,7 +8,7 @@ import { fullTime, wib, dayLabel } from '../../guard/format';
 import SnoozeDialog from '../../guard/SnoozeDialog';
 import useAct, { useBulk } from '../../guard/useAct';
 import {
-  CopyChip, ErrorState, KV, Mono, Pill, RelTime, StateChip, StatusBadge, stateOf,
+  CopyChip, ErrorState, KV, Mono, Pill, RelTime, StateChip, StatusBadge, stateOf, ViaBadge,
 } from '../../guard/ui';
 import { guardAPI } from '../../services/api';
 import { fd, tone } from '../../theme';
@@ -49,8 +49,10 @@ function ClaudeNote({ note }) {
 
 function History({ seen, events }) {
   const items = useMemo(() => [
-    ...events.map((e) => ({ at: e.at, key: `e${e.id}`, title: `${e.actor} · ${(ACTIONS[e.action] || [e.action])[0].toLowerCase()}`,
-      body: e.summary })),
+    ...events.map((e) => ({ at: e.at, key: `e${e.id}`, event: e,
+      title: `${e.actor} · ${(ACTIONS[e.action] || [e.action])[0].toLowerCase()}`,
+      body: e.action === 'comment' ? e.detail?.text : e.action === 'report' ? [e.summary, e.detail?.details].filter(Boolean).join('\n')
+        : e.summary })),
     ...seen.filter((s) => s.guard_run).map((s) => ({ at: s.guard_run.started_at, key: `r${s.run_id}`,
       title: `Seen in run #${s.run_id}`, status: s.guard_run.status })),
   ].sort((a, b) => new Date(b.at) - new Date(a.at)), [seen, events]);
@@ -65,14 +67,55 @@ function History({ seen, events }) {
         <Stack direction="row" spacing={1} alignItems="center">
           <Typography variant="body2" sx={{ fontWeight: 500 }}>{i.title}</Typography>
           {i.status && <StatusBadge status={i.status} />}
+          <ViaBadge event={i.event} />
         </Stack>
-        {i.body && <Typography variant="caption" color="text.secondary">{i.body}</Typography>}
+        {i.body && <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: 'pre-wrap' }}>{i.body}</Typography>}
       </Box>
     </Stack>
   ));
 }
 
-export default function FindingDrawer({ fp, onClose, onMarkExpected }) {
+function CommentBox({ finding }) {
+  const act = useAct();
+  const [text, setText] = useState('');
+  const [saving, setSaving] = useState(false);
+  useEffect(() => setText(''), [finding.fingerprint]);
+  const send = async () => {
+    setSaving(true);
+    const out = await act((actor) => guardAPI.comment({ actor, text: text.trim(), fingerprint: finding.fingerprint }),
+      { success: 'Comment added' });
+    setSaving(false);
+    if (out) setText('');
+  };
+  return (
+    <Stack direction="row" spacing={1} alignItems="flex-start" sx={{ mb: 1 }}>
+      <TextField fullWidth size="small" multiline maxRows={6} value={text} onChange={(e) => setText(e.target.value)}
+        placeholder="Add context for whoever picks this up next, person or agent"
+        onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && text.trim()) send(); }} />
+      <Button variant="outlined" size="small" disabled={!text.trim() || saving} onClick={send} sx={{ height: 40 }}>Comment</Button>
+    </Stack>
+  );
+}
+
+function Related({ rows, onOpen }) {
+  if (!rows?.length) return null;
+  return (
+    <Box>
+      <Typography variant="overline" color="text.secondary">{`Same symbol · ${rows.length} active`}</Typography>
+      {rows.map((r) => (
+        <ButtonBase key={r.fingerprint} onClick={() => onOpen(r.fingerprint)} sx={{ display: 'flex', width: '100%', gap: 1.25,
+          justifyContent: 'flex-start', textAlign: 'left', py: 0.9, borderTop: `1px solid ${fd.borderSoft}`,
+          '&:hover': { bgcolor: fd.bg } }}>
+          <StatusBadge status={r.severity} />
+          <Mono sx={{ fontSize: 12, color: fd.mutedFg, flexShrink: 0 }}>{`${r.target} / ${r.check_name}`}</Mono>
+          <Typography variant="body2" noWrap sx={{ minWidth: 0 }}>{r.message}</Typography>
+        </ButtonBase>
+      ))}
+    </Box>
+  );
+}
+
+export default function FindingDrawer({ fp, onClose, onMarkExpected, onOpen }) {
   const bulk = useBulk();
   const [note, setNote] = useState('');
   const [snoozing, setSnoozing] = useState(false);
@@ -85,7 +128,7 @@ export default function FindingDrawer({ fp, onClose, onMarkExpected }) {
 
   return (
     <Drawer anchor="right" open={!!fp} onClose={onClose} PaperProps={{ sx: { width: { xs: '100%', md: 600 } } }}
-      ModalProps={{ keepMounted: false }}>
+      ModalProps={{ keepMounted: false }} data-keys="">
       <Stack direction="row" alignItems="center" spacing={1} sx={{ px: 3, py: 1.5, borderBottom: `1px solid ${fd.borderSoft}` }}>
         {f && <StatusBadge status={f.severity} />}
         {f && <StateChip finding={f} />}
@@ -136,8 +179,10 @@ export default function FindingDrawer({ fp, onClose, onMarkExpected }) {
                 ['Fingerprint', <CopyChip key="fp" text={f.fingerprint} label={f.fingerprint.slice(0, 16)} />],
               ]} />
             </Box>
+            <Related rows={data.related} onOpen={onOpen} />
             <Box>
-              <Typography variant="overline" color="text.secondary">History</Typography>
+              <Typography variant="overline" color="text.secondary">History and comments</Typography>
+              <CommentBox finding={f} />
               <History seen={data.seen} events={data.events} />
             </Box>
           </Stack>

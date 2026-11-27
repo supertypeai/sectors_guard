@@ -135,7 +135,7 @@ const theme = createTheme({
     MuiChip: { styleOverrides: { root: { borderRadius: 6, fontWeight: 600, fontSize: 12 } } },
     MuiDrawer: { styleOverrides: { paper: { backgroundColor: fd.card, borderColor: fd.borderSoft } } },
     MuiDialog: { styleOverrides: { paper: { borderRadius: 12, boxShadow: fd.shadow } } },
-    MuiBackdrop: { styleOverrides: { root: { backgroundColor: alpha(fd.fg, 0.28) } } },
+    MuiBackdrop: { styleOverrides: { root: { '&:not(.MuiBackdrop-invisible)': { backgroundColor: alpha(fd.fg, 0.28) } } } },
     MuiMenu: { styleOverrides: { paper: { borderRadius: 12 } } },
     MuiPopover: { styleOverrides: { paper: { borderRadius: 12 } } },
     MuiMenuItem: { styleOverrides: { root: { fontSize: 13, minHeight: 34 } } },

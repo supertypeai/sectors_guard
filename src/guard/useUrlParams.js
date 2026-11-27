@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
-const PAGING = ['offset'];
+const KEEPS_PAGE = ['offset', 'fp', 'open'];
 
 export default function useUrlParams(defaults) {
   const [params, setParams] = useSearchParams();
@@ -16,7 +16,7 @@ export default function useUrlParams(defaults) {
   const set = useCallback((patch, { replace = false } = {}) => {
     setParams((prev) => {
       const next = new URLSearchParams(prev);
-      const resetPaging = Object.keys(patch).some((k) => !PAGING.includes(k) && k !== 'fp');
+      const resetPaging = Object.keys(patch).some((k) => !KEEPS_PAGE.includes(k));
       Object.entries(patch).forEach(([k, v]) => {
         const s = Array.isArray(v) ? v.join(',') : v == null ? '' : String(v);
         if (!s || s === String(Array.isArray(defaults[k]) ? defaults[k].join(',') : defaults[k] ?? '')) next.delete(k);

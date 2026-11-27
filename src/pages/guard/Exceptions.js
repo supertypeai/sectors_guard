@@ -27,8 +27,11 @@ export default function Exceptions() {
 
   const remove = (r) => act((actor) => guardAPI.deleteException(r.id, actor), {
     success: 'Exception deleted',
-    undo: (actor, row) => guardAPI.addException({ actor, target: row.target, check: row.check_name, match: row.match,
-      reason: row.reason, expires: row.expires }),
+    undo: (row) => async (actor) => {
+      await guardAPI.addException({ actor, target: row.target, check: row.check_name, match: row.match,
+        reason: row.reason, expires: row.expires });
+      return 'Exception restored';
+    },
   });
 
   return (

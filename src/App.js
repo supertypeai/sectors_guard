@@ -4,12 +4,16 @@ import { Toaster } from 'sonner';
 import Sidebar from './components/Sidebar';
 import ActorDialog from './guard/ActorDialog';
 import CommandPalette, { PAGES } from './guard/CommandPalette';
+import ReportDialog from './guard/ReportDialog';
 import { useGuardStore } from './guard/store';
+import { ConfirmDialog } from './guard/ui';
+import useGo from './guard/useGo';
 import useKeys from './guard/useKeys';
 import Access from './pages/Access';
 import Dashboard from './pages/Dashboard';
 import Activity from './pages/guard/Activity';
 import Checks from './pages/guard/Checks';
+import Claude from './pages/guard/Claude';
 import Exceptions from './pages/guard/Exceptions';
 import Findings from './pages/guard/Findings';
 import Overview from './pages/guard/Overview';
@@ -24,20 +28,32 @@ import { fd } from './theme';
 
 const ROUTES = [
   ['/overview', Overview], ['/findings', Findings], ['/checks', Checks], ['/runs', Runs],
-  ['/exceptions', Exceptions], ['/activity', Activity], ['/dashboard', Dashboard],
+  ['/exceptions', Exceptions], ['/activity', Activity], ['/claude', Claude], ['/dashboard', Dashboard],
   ['/validation-results', ValidationResults], ['/table-configuration', TableConfiguration],
   ['/visualization', Visualization], ['/workflows', Workflows], ['/rpc-validation', RPCValidation],
 ];
 
 function GlobalKeys() {
-  const navigate = useNavigate();
-  const { palette, setPalette, setShortcuts } = useGuardStore();
+  const go = useGo();
+  const { palette, setPalette, setShortcuts, setReporting } = useGuardStore();
   useKeys({
     'mod+k': () => setPalette(!palette),
     '?': () => setShortcuts(true),
-    ...Object.fromEntries(PAGES.map((p) => [`g ${p.key}`, () => navigate(p.path)])),
+    i: () => setReporting({ target: 'general' }),
+    ...Object.fromEntries(PAGES.map((p) => [`g ${p.key}`, () => go(p.path)])),
   });
   return null;
+}
+
+function LeaveDialog() {
+  const navigate = useNavigate();
+  const { pendingNav, requestNav, setLeaveGuard } = useGuardStore();
+  return (
+    <ConfirmDialog open={!!pendingNav} title="Discard unsaved changes?" danger confirm="Discard"
+      body="Your edits on this page have not been saved."
+      onClose={() => requestNav(null)}
+      onConfirm={() => { setLeaveGuard(null); navigate(pendingNav); requestNav(null); }} />
+  );
 }
 
 export default function App() {
@@ -59,6 +75,8 @@ export default function App() {
       </Box>
       <GlobalKeys />
       <ActorDialog />
+      <ReportDialog />
+      <LeaveDialog />
       <CommandPalette />
       <Toaster position="bottom-right" richColors closeButton
         toastOptions={{ style: { fontFamily: fd.font, fontSize: 13 } }} />

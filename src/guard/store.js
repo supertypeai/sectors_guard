@@ -16,9 +16,19 @@ export const useGuardStore = create((set, get) => ({
   prompt: null,
   askActor: () => {
     if (get().actor) return Promise.resolve(get().actor);
-    return new Promise((resolve, reject) => set({ prompt: { resolve, reject } }));
+    return get().openPrompt(false);
   },
-  changeActor: () => new Promise((resolve, reject) => set({ prompt: { resolve, reject, change: true } })),
+  changeActor: () => get().openPrompt(true),
+  openPrompt: (change) => new Promise((resolve, reject) => {
+    get().prompt?.reject(new Error('replaced'));
+    set({ prompt: { resolve, reject, change } });
+  }),
+  reporting: null,
+  setReporting: (reporting) => set({ reporting }),
+  leaveGuard: null,
+  setLeaveGuard: (leaveGuard) => set({ leaveGuard }),
+  pendingNav: null,
+  requestNav: (pendingNav) => set({ pendingNav }),
   closePrompt: (value) => {
     const p = get().prompt;
     if (value) get().setActor(value);

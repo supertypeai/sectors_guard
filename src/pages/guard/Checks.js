@@ -11,7 +11,7 @@ import RunNowButton from '../../guard/RunNowButton';
 import { useGuardStore } from '../../guard/store';
 import useUrlParams from '../../guard/useUrlParams';
 import {
-  ConfirmDialog, ErrorState, KV, Mono, PageHeader, Panel, Pill, RelTime, StatusBadge,
+  ErrorState, KV, Mono, PageHeader, Panel, Pill, RelTime, StatusBadge,
 } from '../../guard/ui';
 import { guardAPI } from '../../services/api';
 import { fd } from '../../theme';
@@ -52,7 +52,7 @@ function Field({ name, spec, value, dirty, error, onChange }) {
   );
 }
 
-function CheckCard({ target, check, settings, draft, errors, onChange: emit, legacy }) {
+function CheckCard({ target, check, settings, reads, draft, errors, onChange: emit, legacy }) {
   const onChange = (t, c, name, v) => emit(t, c, name, v, settings[name].value);
   const val = (name) => (idOf(target, check, name) in draft ? draft[idOf(target, check, name)] : settings[name].value);
   const isDirty = (name) => idOf(target, check, name) in draft;
@@ -67,7 +67,11 @@ function CheckCard({ target, check, settings, draft, errors, onChange: emit, leg
         )}
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Mono sx={{ fontWeight: 600, fontSize: 13.5 }}>{legacy ? `${target} / ${check}` : check}</Mono>
-          {!enabled && <Typography variant="caption" sx={{ display: 'block', color: fd.subtle }}>Disabled · not run</Typography>}
+          {(reads?.length > 0 || !enabled) && (
+            <Typography variant="caption" sx={{ display: 'block', color: fd.subtle }}>
+              {[!enabled && 'Disabled · not run', reads?.length > 0 && `Reads ${reads.join(', ')}`].filter(Boolean).join(' · ')}
+            </Typography>
+          )}
         </Box>
         {settings.severity && (
           <ToggleButtonGroup size="small" exclusive value={val('severity')}
@@ -128,7 +132,7 @@ export default function Checks() {
   const [draft, setDraft] = useState({});
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
-  const [leaving, setLeaving] = useState(null);
+  const setLeaveGuard = useGuardStore((s) => s.setLeaveGuard);
 
   const targets = manifest.data?.targets || [];
   const current = p.target || targets[0]?.name || '';
@@ -143,6 +147,10 @@ export default function Checks() {
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
+  useEffect(() => {
+    setLeaveGuard(dirty ? 'checks' : null);
+    return () => setLeaveGuard(null);
+  }, [dirty, setLeaveGuard]);
 
   const change = (target, check, name, value, original) => {
     const id = idOf(target, check, name);
@@ -159,27 +167,29 @@ export default function Checks() {
     try { actor = await askActor(); } catch (_) { return; }
     setSaving(true);
     const failed = {};
-    const left = {};
-    let ok = 0;
+    const saved = [];
     for (const [id, value] of Object.entries(draft)) {
       const [target, check, name] = id.split('|');
       try {
         await guardAPI.saveSetting({ actor, target, check, name, value });
-        ok += 1;
+        saved.push([id, value]);
       } catch (e) {
         failed[id] = errorText(e);
-        left[id] = value;
       }
     }
     setSaving(false);
-    setDraft(left);
+    setDraft((d) => {
+      const next = { ...d };
+      saved.forEach(([id, value]) => { if (next[id] === value) delete next[id]; });
+      return next;
+    });
     setErrors(failed);
-    qc.invalidateQueries('guard');
-    if (ok) toast.success(`Saved ${plural(ok, 'change')}`);
+    ['manifest', 'activity'].forEach((k) => qc.invalidateQueries(['guard', k]));
+    if (saved.length) toast.success(`Saved ${plural(saved.length, 'change')}`);
     if (Object.keys(failed).length) toast.error(`${plural(Object.keys(failed).length, 'change')} not saved`);
   };
 
-  const go = (name) => (dirty ? setLeaving(name) : set({ target: name }));
+  const go = (name) => set({ target: name });
   const discard = () => { setDraft({}); setErrors({}); };
 
   const navItem = (name, label, extra) => (
@@ -249,7 +259,7 @@ export default function Checks() {
                   </Typography>
                 </Panel>
                 {t.checks.map((c) => (
-                  <CheckCard key={c.name} target={t.name} check={c.name} settings={c.settings} draft={draft}
+                  <CheckCard key={c.name} target={t.name} check={c.name} settings={c.settings} reads={c.reads} draft={draft}
                     errors={errors} onChange={change} />
                 ))}
               </>
@@ -268,9 +278,6 @@ export default function Checks() {
             sx={{ bgcolor: '#fff', color: fd.fg, '&:hover': { bgcolor: fd.muted } }}>{saving ? 'Saving…' : 'Save'}</Button>
         </Stack>
       )}
-      <ConfirmDialog open={!!leaving} title="Discard unsaved changes?" danger confirm="Discard"
-        body={`You have ${plural(dirty, 'unsaved change')}. Switching targets drops them.`}
-        onClose={() => setLeaving(null)} onConfirm={() => { discard(); set({ target: leaving }); }} />
     </>
   );
 }

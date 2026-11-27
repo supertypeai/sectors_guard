@@ -1,7 +1,9 @@
-import { ArrowForward, CheckCircle, ErrorOutline, WarningAmber } from '@mui/icons-material';
+import { ArrowForward, AutoAwesome, CheckCircle, ErrorOutline, WarningAmber } from '@mui/icons-material';
 import {
   Box, Button, ButtonBase, Skeleton, Stack, Table, TableBody, TableCell, TableHead, TableRow, Tooltip, Typography,
 } from '@mui/material';
+import { useEffect, useState } from 'react';
+import { useQuery } from 'react-query';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { dayLabel, plural, schedule, wib } from '../../guard/format';
 import { useOverview } from '../../guard/queries';
@@ -9,6 +11,7 @@ import RunNowButton from '../../guard/RunNowButton';
 import {
   ErrorState, Mono, PageHeader, Panel, Pill, RelTime, RowsSkeleton, StatusBadge,
 } from '../../guard/ui';
+import { guardAPI } from '../../services/api';
 import { fd, tone } from '../../theme';
 
 const BANNER = {
@@ -45,6 +48,54 @@ function Banner({ data }) {
         </Button>
       )}
     </Stack>
+  );
+}
+
+const VISIT = 'guard_last_visit';
+
+function useLastVisit() {
+  const [since] = useState(() => {
+    try { return localStorage.getItem(VISIT); } catch (_) { return null; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem(VISIT, new Date().toISOString()); } catch (_) { /* storage unavailable */ }
+  }, []);
+  return since;
+}
+
+function SinceLastVisit() {
+  const since = useLastVisit();
+  const params = since ? { since } : { hours: 24 };
+  const { data } = useQuery(['guard', 'changes', params], () => guardAPI.changes(params), { staleTime: 60000 });
+  if (!data) return null;
+  const claude = data.activity.filter((e) => e.via === 'mcp').length;
+  const people = data.activity.length - claude;
+  const runProblems = data.runs.problems.length;
+  const items = [
+    [data.new.count, 'new', '/findings?view=open&sort=newest', fd.fg],
+    [data.regressed.count, 'regressed', '/findings?view=open', fd.danger],
+    [data.resolved.count, 'resolved', '/findings?view=resolved', fd.successInk],
+    [runProblems, runProblems === 1 ? 'run failed' : 'runs failed', '/runs', fd.danger],
+    [people, people === 1 ? 'change by people' : 'changes by people', '/activity?via=ui', fd.fg],
+    [claude, claude === 1 ? 'action by Claude' : 'actions by Claude', '/activity?via=mcp', fd.info],
+  ];
+  return (
+    <Panel sx={{ px: 2, py: 1.5, mb: 2.5 }}>
+      <Stack direction="row" alignItems="center" spacing={2.5} flexWrap="wrap" useFlexGap>
+        <Typography variant="subtitle2" sx={{ color: fd.mutedFg }}>
+          {since ? <>Since your last visit · <RelTime ts={since} /></> : 'Last 24 hours'}
+        </Typography>
+        {items.map(([n, label, to, color]) => (
+          <ButtonBase key={label} component={RouterLink} to={to} disabled={!n}
+            sx={{ gap: 0.6, borderRadius: '6px', px: 0.5, '&:hover': { bgcolor: fd.bg } }}>
+            <Typography sx={{ fontWeight: 700, fontSize: 15, color: n ? color : fd.subtle, fontVariantNumeric: 'tabular-nums' }}>
+              {n.toLocaleString()}
+            </Typography>
+            <Typography variant="body2" color="text.secondary">{label}</Typography>
+          </ButtonBase>
+        ))}
+      </Stack>
+    </Panel>
   );
 }
 
@@ -108,6 +159,35 @@ function Targets({ targets }) {
   );
 }
 
+function ClaudeCard() {
+  const params = { via: 'mcp', limit: 5 };
+  const { data } = useQuery(['guard', 'activity', params], () => guardAPI.activity(params), { staleTime: 60000 });
+  return (
+    <Panel sx={{ p: 2 }}>
+      <Stack direction="row" alignItems="center" spacing={1}>
+        <AutoAwesome sx={{ fontSize: 16, color: fd.info }} />
+        <Typography variant="subtitle1" sx={{ flex: 1 }}>Claude</Typography>
+        <Button component={RouterLink} to="/claude" size="small" variant="text">Set up</Button>
+      </Stack>
+      {data?.events.length ? data.events.map((e) => (
+        <Stack key={e.id} spacing={0.25} sx={{ py: 0.75, borderTop: `1px solid ${fd.borderSoft}` }}>
+          <Typography variant="body2" noWrap>{e.summary}</Typography>
+          <Typography variant="caption" color="text.secondary">{e.actor} · <RelTime ts={e.at} /></Typography>
+        </Stack>
+      )) : (
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+          No agent activity yet. Connect Claude Code to triage from your terminal.
+        </Typography>
+      )}
+      {data?.total > 5 && (
+        <Button component={RouterLink} to="/activity?via=mcp" size="small" variant="text" sx={{ mt: 0.5, px: 0 }}>
+          {`All ${data.total} agent actions`}
+        </Button>
+      )}
+    </Panel>
+  );
+}
+
 function Rail({ data }) {
   return (
     <Stack spacing={2}>
@@ -124,6 +204,7 @@ function Rail({ data }) {
           </Stack>
         )) : <Typography variant="body2" color="text.secondary">Nothing scheduled</Typography>}
       </Panel>
+      <ClaudeCard />
       <Panel sx={{ p: 2 }}>
         <Stack direction="row" alignItems="baseline">
           <Typography variant="subtitle1" sx={{ flex: 1 }}>Exceptions</Typography>
@@ -156,6 +237,7 @@ export default function Overview() {
       {data && (
         <>
           <Banner data={data} />
+          <SinceLastVisit />
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', lg: 'repeat(4, 1fr)' }, gap: 1.5, mb: 2.5 }}>
             <Kpi label="Failing" value={data.kpis.attention_fail} accent={fd.danger} to="/findings?severity=FAIL"
               sub={data.kpis.oldest_days ? `oldest open ${data.kpis.oldest_days} d` : 'need attention'} />

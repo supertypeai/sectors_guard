@@ -28,8 +28,14 @@ const itemSx = {
 };
 
 function Item({ path, label, icon: Icon, count, tone }) {
+  const guarded = (e) => {
+    const s = useGuardStore.getState();
+    if (!s.leaveGuard) return;
+    e.preventDefault();
+    s.requestNav(path);
+  };
   return (
-    <ButtonBase component={NavLink} to={path} sx={itemSx}>
+    <ButtonBase component={NavLink} to={path} sx={itemSx} onClick={guarded}>
       <Icon />
       <Box component="span" sx={{ flex: 1, textAlign: 'left' }}>{label}</Box>
       {count > 0 && (

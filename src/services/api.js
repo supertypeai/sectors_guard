@@ -4,6 +4,7 @@ import axios from 'axios';
 const API_HOST = (process.env.REACT_APP_API_URL || 'http://localhost:8000').replace(/\/+$/, '');
 // If REACT_APP_API_URL already ends with /api, don't append it again.
 const API_BASE_URL = /\/api$/.test(API_HOST) ? API_HOST : `${API_HOST}/api`;
+export const MCP_URL = `${API_BASE_URL.replace(/\/api$/, '')}/mcp`;
 
 // Token management (runtime, persisted in localStorage)
 const TOKEN_STORAGE_KEY = 'api_token';
@@ -179,6 +180,11 @@ export const guardAPI = {
   addException: (body) => data(api.post('/guard/exceptions', body)),
   deleteException: (id, actor) => data(api.post(`/guard/exceptions/${id}/delete`, { actor })),
   activity: (params) => data(api.get('/guard/activity', { params })),
+  undo: (eventId, actor) => data(api.post(`/guard/events/${eventId}/undo`, { actor })),
+  comment: (body) => data(api.post('/guard/comments', body)),
+  report: (body) => data(api.post('/guard/reports', body)),
+  changes: (params) => data(api.get('/guard/changes', { params })),
+  mcpInfo: () => data(api.get('/guard/mcp')),
 };
 
 // Sheet monitoring API

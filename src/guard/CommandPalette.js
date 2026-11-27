@@ -1,15 +1,17 @@
-import { Description, Dns, History, Keyboard, PlaylistAddCheck, Person, Shield, Timeline, Tune } from '@mui/icons-material';
+import {
+  AutoAwesome, Description, Dns, History, Keyboard, PlaylistAddCheck, Person, ReportGmailerrorred, Shield, Timeline, Tune,
+} from '@mui/icons-material';
 import { Box, Dialog, DialogContent, DialogTitle, GlobalStyles, Stack, Typography } from '@mui/material';
 import { Command } from 'cmdk';
 import { useState } from 'react';
 import { useQuery } from 'react-query';
-import { useNavigate } from 'react-router-dom';
 import { guardAPI } from '../services/api';
 import { fd } from '../theme';
 import { keyLabel } from './format';
 import { useDebounced, useManifest } from './queries';
 import { useGuardStore } from './store';
 import { Kbd, StatusBadge } from './ui';
+import useGo from './useGo';
 
 export const PAGES = [
   { path: '/overview', label: 'Overview', key: 'o', icon: Dns },
@@ -18,6 +20,7 @@ export const PAGES = [
   { path: '/runs', label: 'Runs', key: 'r', icon: History },
   { path: '/exceptions', label: 'Exceptions', key: 'e', icon: Shield },
   { path: '/activity', label: 'Activity', key: 'a', icon: Timeline },
+  { path: '/claude', label: 'Claude (MCP)', key: 'm', icon: AutoAwesome },
 ];
 
 const css = {
@@ -43,7 +46,8 @@ export default function CommandPalette() {
   const setOpen = useGuardStore((s) => s.setPalette);
   const changeActor = useGuardStore((s) => s.changeActor);
   const setShortcuts = useGuardStore((s) => s.setShortcuts);
-  const navigate = useNavigate();
+  const setReporting = useGuardStore((s) => s.setReporting);
+  const navigate = useGo();
   const [search, setSearch] = useState('');
   const q = useDebounced(search.trim());
   const manifest = useManifest();
@@ -94,6 +98,11 @@ export default function CommandPalette() {
               </Command.Item>
             ))}
           </Command.Group>
+          <Command.Group heading="Do">
+            <Command.Item value="report an issue problem bug" onSelect={() => go(() => setReporting({ target: 'general' }))}>
+              {icon(ReportGmailerrorred)}<Box sx={{ flex: 1 }}>Report an issue</Box><Kbd>I</Kbd>
+            </Command.Item>
+          </Command.Group>
           <Command.Group heading="You">
             <Command.Item value="change your name" onSelect={() => go(() => changeActor().catch(() => {}))}>
               {icon(Person)}Change your name
@@ -110,7 +119,7 @@ export default function CommandPalette() {
 }
 
 const SHORTCUTS = [
-  ['Anywhere', [['Ctrl K', 'Command menu'], ['?', 'This list'], ...PAGES.map((p) => [`G ${p.key.toUpperCase()}`, p.label])]],
+  ['Anywhere', [['Ctrl K', 'Command menu'], ['?', 'This list'], ['I', 'Report an issue'], ...PAGES.map((p) => [`G ${p.key.toUpperCase()}`, p.label])]],
   ['Findings', [['/', 'Search'], ['J / K', 'Next / previous row'], ['X', 'Select row'], ['Enter', 'Open'],
     ['A', 'Acknowledge'], ['S', 'Snooze'], ['Esc', 'Clear selection / close']]],
 ];

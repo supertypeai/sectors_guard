@@ -1,6 +1,6 @@
 import {
   BookmarkBorder, CheckCircleOutline, Close, DeleteOutline, ExpandLess, ExpandMore, KeyboardArrowDown, OpenInFull,
-  SnoozeOutlined, Sort, Visibility,
+  ReportGmailerrorred, SnoozeOutlined, Sort, Visibility,
 } from '@mui/icons-material';
 import {
   Box, Button, ButtonBase, Checkbox, Divider, IconButton, ListItemText, Menu, MenuItem, Skeleton, Stack, Tab, Tabs,
@@ -13,6 +13,7 @@ import ExceptionDrawer from '../../guard/ExceptionDrawer';
 import { keyLabel, plural } from '../../guard/format';
 import { useSearchText } from '../../guard/queries';
 import SnoozeDialog from '../../guard/SnoozeDialog';
+import { useGuardStore } from '../../guard/store';
 import { useBulk } from '../../guard/useAct';
 import useKeys from '../../guard/useKeys';
 import useUrlParams from '../../guard/useUrlParams';
@@ -31,6 +32,7 @@ const SORTS = { newest: 'Newest first', oldest: 'Oldest first', recent: 'Recentl
 const SEVERITIES = ['FAIL', 'WARN', 'INFO'];
 const SAVED = 'guard_saved_views';
 const FIRST = 5;
+const OPEN_GROUPS = 8;
 const MORE = 20;
 
 const readSaved = () => {
@@ -198,6 +200,7 @@ export default function Findings() {
   const [text, setText] = useSearchText(p.q, (q) => set({ q }));
   const search = useRef(null);
   const bulk = useBulk();
+  const setReporting = useGuardStore((s) => s.setReporting);
   const [selected, setSelected] = useState({});
   const [focus, setFocus] = useState(null);
   const [collapsed, setCollapsed] = useState({});
@@ -228,7 +231,7 @@ export default function Findings() {
   };
   const move = (step) => {
     const rows = visible();
-    if (!rows.length) return;
+    if (!rows.length) return false;
     const i = rows.findIndex((f) => f.fingerprint === focus);
     const next = rows[Math.max(0, Math.min(rows.length - 1, i < 0 ? 0 : i + step))];
     setFocus(next.fingerprint);
@@ -236,32 +239,56 @@ export default function Findings() {
     document.getElementById(`row-${next.fingerprint}`)?.scrollIntoView({ block: 'nearest' });
   };
   const targets = () => {
+    if (p.fp) return [p.fp];
     const picked = Object.keys(selected);
     return picked.length ? picked : focus ? [focus] : [];
   };
   const clearSelection = () => setSelected({});
   useKeys({
-    '/': () => search.current?.focus(),
+    '/': () => { search.current?.focus(); },
     j: () => move(1),
     k: () => move(-1),
-    x: () => { const f = visible().find((r) => r.fingerprint === focus); if (f) ctx.selectMany([f], !selected[f.fingerprint]); },
-    enter: () => focus && set({ fp: focus }),
-    a: () => { const fps = targets(); if (fps.length) bulk('ack', fps).then((r) => r && clearSelection()); },
-    s: () => { const fps = targets(); if (fps.length) setSnoozing(fps); },
-    escape: () => (p.fp ? set({ fp: '' }) : clearSelection()),
+    x: () => {
+      const f = !p.fp && visible().find((r) => r.fingerprint === focus);
+      if (!f) return false;
+      ctx.selectMany([f], !selected[f.fingerprint]);
+      return true;
+    },
+    enter: () => (focus && !p.fp ? set({ fp: focus }) : false),
+    a: () => {
+      const fps = targets();
+      if (!fps.length) return false;
+      bulk('ack', fps).then((r) => r && !p.fp && clearSelection());
+      return true;
+    },
+    s: () => {
+      const fps = targets();
+      if (!fps.length) return false;
+      setSnoozing(fps);
+      return true;
+    },
+    escape: () => (p.fp ? set({ fp: '' }) : selCount ? clearSelection() : false),
   });
 
   const facets = data?.facets || { target: {}, check_name: {}, severity: {} };
   const filtered = p.severity.length || p.target.length || p.check || p.q;
   const clear = () => set({ severity: [], target: [], check: '', q: '' });
   const allKeys = (data?.groups || []).map(groupKey);
-  const anyOpen = allKeys.some((k) => !collapsed[k]);
+  const isCollapsed = (k, i) => collapsed[k] ?? i >= OPEN_GROUPS;
+  const anyOpen = allKeys.some((k, i) => !isCollapsed(k, i));
   const selCount = Object.keys(selected).length;
 
   return (
     <>
       <PageHeader title="Findings" subtitle="What the checks found, grouped by where it came from"
-        actions={<><SearchField ref={search} value={text} onChange={setText} placeholder="Search message, symbol or fingerprint" width={320} /><SavedViews /></>} />
+        actions={(
+          <>
+            <SearchField ref={search} value={text} onChange={setText} placeholder="Search message, symbol or fingerprint" width={320} />
+            <SavedViews />
+            <Button variant="contained" size="small" startIcon={<ReportGmailerrorred />}
+              onClick={() => setReporting({ target: p.target.length === 1 ? p.target[0] : 'general' })}>Report issue</Button>
+          </>
+        )} />
       <Tabs value={p.view} onChange={(_, v) => set({ view: v })} sx={{ mb: 1.5, borderBottom: `1px solid ${fd.borderSoft}` }}>
         {VIEWS.map(([v, label]) => (
           <Tab key={v} value={v} label={(
@@ -304,11 +331,11 @@ export default function Findings() {
               : <EmptyState tone="muted" title="No findings here" />}
         </Panel>
       )}
-      {data?.groups.map((g) => {
+      {data?.groups.map((g, i) => {
         const key = groupKey(g);
         return (
-          <Group key={`${key}|${filterKey}|${p.sort}`} g={g} base={base} by={p.by} sort={p.sort} collapsed={!!collapsed[key]} ctx={ctx}
-            onToggle={() => setCollapsed((c) => ({ ...c, [key]: !c[key] }))}
+          <Group key={`${key}|${filterKey}|${p.sort}`} g={g} base={base} by={p.by} sort={p.sort} collapsed={isCollapsed(key, i)} ctx={ctx}
+            onToggle={() => setCollapsed((c) => ({ ...c, [key]: !isCollapsed(key, i) }))}
             onRows={(k, rows) => { rowsRef.current[k] = rows; }}
             onOpenList={() => set({ target: [g.target], check: g.check_name })} />
         );
@@ -321,7 +348,7 @@ export default function Findings() {
           <Typography variant="caption" sx={{ color: fd.subtle, mr: 2, display: { xs: 'none', md: 'block' } }}>
             <Kbd>J</Kbd> <Kbd>K</Kbd> move · <Kbd>X</Kbd> select · <Kbd>A</Kbd> acknowledge · <Kbd>S</Kbd> snooze
           </Typography>
-          <Button size="small" variant="text" onClick={() => setCollapsed(anyOpen ? Object.fromEntries(allKeys.map((k) => [k, true])) : {})}>
+          <Button size="small" variant="text" onClick={() => setCollapsed(Object.fromEntries(allKeys.map((k) => [k, anyOpen])))}>
             {anyOpen ? 'Collapse all' : 'Expand all'}
           </Button>
         </Stack>
@@ -332,7 +359,7 @@ export default function Findings() {
       )}
       <SnoozeDialog open={!!snoozing} count={snoozing?.length || 1} onClose={() => setSnoozing(null)}
         onConfirm={(days, note) => bulk('snooze', snoozing, { days, note }).then((r) => r && clearSelection())} />
-      <FindingDrawer fp={p.fp || null} onClose={() => set({ fp: '' })}
+      <FindingDrawer fp={p.fp || null} onClose={() => set({ fp: '' })} onOpen={(fp) => set({ fp })}
         onMarkExpected={(f) => setExpected({ target: f.target, check: f.check_name, match: f.key })} />
       <ExceptionDrawer open={!!expected} initial={expected} onClose={() => setExpected(null)} />
     </>

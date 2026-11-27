@@ -29,7 +29,7 @@ const NUMERIC = ['record_id', 'older_record_id', 'id'];
 const valueOf = (k, raw) => (NUMERIC.includes(k) && /^\d+$/.test(raw) ? Number(raw) : raw);
 
 export default function ExceptionDrawer({ open, initial, onClose }) {
-  const manifest = useManifest();
+  const manifest = useManifest(open);
   const act = useAct();
   const [target, setTarget] = useState('');
   const [check, setCheck] = useState('');
@@ -63,7 +63,7 @@ export default function ExceptionDrawer({ open, initial, onClose }) {
     setSaving(true);
     const out = await act((actor) => guardAPI.addException({ actor, target, check, match, reason, expires }), {
       success: 'Exception added',
-      undo: (actor, row) => guardAPI.deleteException(row.id, actor),
+      undo: (row) => async (actor) => { await guardAPI.deleteException(row.id, actor); return 'Exception removed'; },
     });
     setSaving(false);
     if (out) onClose();

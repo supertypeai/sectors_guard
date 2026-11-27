@@ -36,6 +36,10 @@ export const StateChip = ({ finding }) => {
   return <Pill name={STATE_TONE[s]} dot={false} sx={{ bgcolor: 'transparent', border: `1px solid ${tone(STATE_TONE[s]).border}` }}>{STATE_LABEL[s]}</Pill>;
 };
 
+export const ViaBadge = ({ event }) => (event?.detail?.via === 'mcp' ? (
+  <Pill name="info" dot={false} sx={{ height: 18, fontSize: 10.5, px: 0.6 }}>via Claude</Pill>
+) : null);
+
 export const Mono = ({ children, sx }) => (
   <Box component="span" sx={{ fontFamily: fd.mono, fontSize: '0.95em', ...sx }}>{children}</Box>
 );

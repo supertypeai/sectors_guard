@@ -5,7 +5,8 @@ import { guardAPI } from '../services/api';
 export const useOverview = () => useQuery(['guard', 'overview'], guardAPI.overview,
   { refetchInterval: 60000, staleTime: 30000 });
 
-export const useManifest = () => useQuery(['guard', 'manifest'], guardAPI.manifest, { staleTime: 60000 });
+export const useManifest = (enabled = true) => useQuery(['guard', 'manifest'], guardAPI.manifest,
+  { staleTime: 60000, enabled });
 
 export function useDebounced(value, ms = 250) {
   const [v, setV] = useState(value);
