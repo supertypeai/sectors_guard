@@ -16,6 +16,7 @@ import Checks from './pages/guard/Checks';
 import Claude from './pages/guard/Claude';
 import Exceptions from './pages/guard/Exceptions';
 import Findings from './pages/guard/Findings';
+import Inbox from './pages/guard/Inbox';
 import Overview from './pages/guard/Overview';
 import Runs from './pages/guard/Runs';
 import RPCValidation from './pages/RPCValidation';
@@ -27,7 +28,7 @@ import { getAuthToken } from './services/api';
 import { fd } from './theme';
 
 const ROUTES = [
-  ['/overview', Overview], ['/findings', Findings], ['/checks', Checks], ['/runs', Runs],
+  ['/overview', Overview], ['/findings', Findings], ['/inbox', Inbox], ['/checks', Checks], ['/runs', Runs],
   ['/exceptions', Exceptions], ['/activity', Activity], ['/claude', Claude], ['/dashboard', Dashboard],
   ['/validation-results', ValidationResults], ['/table-configuration', TableConfiguration],
   ['/visualization', Visualization], ['/workflows', Workflows], ['/rpc-validation', RPCValidation],

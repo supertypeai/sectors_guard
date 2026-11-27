@@ -5,6 +5,9 @@ import { guardAPI } from '../services/api';
 export const useOverview = () => useQuery(['guard', 'overview'], guardAPI.overview,
   { refetchInterval: 60000, staleTime: 30000 });
 
+export const useInboxCounts = () => useQuery(['guard', 'inbox', 'counts'], () => guardAPI.inbox({ box: 'new', limit: 1 }),
+  { refetchInterval: 60000, staleTime: 30000 });
+
 export const useManifest = (enabled = true) => useQuery(['guard', 'manifest'], guardAPI.manifest,
   { staleTime: 60000, enabled });
 

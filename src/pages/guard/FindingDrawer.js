@@ -161,7 +161,7 @@ export default function FindingDrawer({ fp, onClose, onMarkExpected, onOpen }) {
                     <Button variant="outlined" size="small" onClick={() => run('resolve', { note })}>Resolve</Button>
                   </>
                 )}
-                <Button variant="text" size="small" onClick={() => onMarkExpected(f)}>Mark expected…</Button>
+                {onMarkExpected && <Button variant="text" size="small" onClick={() => onMarkExpected(f)}>Mark expected…</Button>}
               </Stack>
             </Box>
             {data.notes[0] && <ClaudeNote note={data.notes[0]} />}

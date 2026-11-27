@@ -35,7 +35,7 @@ export default function ReportDialog() {
     setSaving(false);
     if (out) {
       close();
-      go(`/findings?view=open&fp=${out.fingerprint}`);
+      go(`/inbox?box=all&fp=${out.fingerprint}`);
     }
   };
 
@@ -44,8 +44,7 @@ export default function ReportDialog() {
       <DialogTitle sx={{ fontSize: 16, fontWeight: 600, pb: 0.5 }}>Report an issue</DialogTitle>
       <DialogContent>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          For a data problem no check caught. It joins the findings queue as an open finding and stays until someone
-          resolves it.
+          For a data problem no check caught. It goes to the team inbox and stays there until someone closes it.
         </Typography>
         <Stack spacing={2}>
           <Stack direction="row" spacing={1.5}>

@@ -183,6 +183,7 @@ export const guardAPI = {
   undo: (eventId, actor) => data(api.post(`/guard/events/${eventId}/undo`, { actor })),
   comment: (body) => data(api.post('/guard/comments', body)),
   report: (body) => data(api.post('/guard/reports', body)),
+  inbox: (params) => data(api.get('/guard/inbox', { params })),
   changes: (params) => data(api.get('/guard/changes', { params })),
   mcpInfo: () => data(api.get('/guard/mcp')),
 };

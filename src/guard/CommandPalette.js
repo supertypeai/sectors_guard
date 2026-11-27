@@ -1,5 +1,5 @@
 import {
-  AutoAwesome, Description, Dns, History, Keyboard, PlaylistAddCheck, Person, ReportGmailerrorred, Shield, Timeline, Tune,
+  AutoAwesome, Description, Inbox, Dns, History, Keyboard, PlaylistAddCheck, Person, ReportGmailerrorred, Shield, Timeline, Tune,
 } from '@mui/icons-material';
 import { Box, Dialog, DialogContent, DialogTitle, GlobalStyles, Stack, Typography } from '@mui/material';
 import { Command } from 'cmdk';
@@ -16,6 +16,7 @@ import useGo from './useGo';
 export const PAGES = [
   { path: '/overview', label: 'Overview', key: 'o', icon: Dns },
   { path: '/findings', label: 'Findings', key: 'f', icon: PlaylistAddCheck },
+  { path: '/inbox', label: 'Inbox', key: 'i', icon: Inbox },
   { path: '/checks', label: 'Checks', key: 'c', icon: Tune },
   { path: '/runs', label: 'Runs', key: 'r', icon: History },
   { path: '/exceptions', label: 'Exceptions', key: 'e', icon: Shield },

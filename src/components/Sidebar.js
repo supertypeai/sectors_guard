@@ -4,7 +4,7 @@ import {
 import { Avatar, Box, ButtonBase, Stack, Tooltip, Typography } from '@mui/material';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { PAGES } from '../guard/CommandPalette';
-import { useOverview } from '../guard/queries';
+import { useInboxCounts, useOverview } from '../guard/queries';
 import { useGuardStore } from '../guard/store';
 import { Kbd } from '../guard/ui';
 import { clearAuthToken } from '../services/api';
@@ -54,11 +54,12 @@ const Heading = ({ children }) => (
 export default function Sidebar() {
   const navigate = useNavigate();
   const { data } = useOverview();
+  const inbox = useInboxCounts();
   const actor = useGuardStore((s) => s.actor);
   const changeActor = useGuardStore((s) => s.changeActor);
   const setPalette = useGuardStore((s) => s.setPalette);
   const counts = { '/findings': [data?.kpis.attention, data?.kpis.attention_fail ? 'danger' : 'muted'],
-    '/exceptions': [data?.exceptions.active, 'muted'] };
+    '/exceptions': [data?.exceptions.active, 'muted'], '/inbox': [inbox.data?.counts.new, 'danger'] };
   return (
     <Box component="nav" sx={{ width: 240, flexShrink: 0, height: '100vh', position: 'sticky', top: 0, display: 'flex',
       flexDirection: 'column', bgcolor: fd.sidebar, borderRight: `1px solid ${fd.borderSoft}`, px: 1.5, py: 2 }}>

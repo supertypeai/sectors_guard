@@ -19,6 +19,7 @@ const ASKS = [
   ['Clean up noise', 'Which checks are noisiest this week? Propose setting changes, but ask me before applying them.'],
   ['Bulk triage', 'Acknowledge every open idx_daily_data finding for symbols that were suspended, with a note why.'],
   ['Report something', 'Report an issue in Guard: BBCA.JK volume on 2026-11-25 looks 10x too high.'],
+  ['Work the inbox', 'What is new in the Guard inbox? Check each report against the data and tell me which are real.'],
   ['Health of one target', 'How healthy is sgx_prices right now? Recent runs, open findings and anything regressing.'],
   ['End of session', 'Write a handoff in Guard covering what you did and what is still open.'],
 ];

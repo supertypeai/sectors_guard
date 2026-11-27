@@ -5,7 +5,7 @@ import { guardAPI } from '../services/api';
 import { errorText, plural } from './format';
 import { useGuardStore } from './store';
 
-const FRESH = ['groups', 'findings', 'finding', 'overview', 'activity', 'exceptions', 'changes', 'claude'];
+const FRESH = ['groups', 'findings', 'finding', 'overview', 'activity', 'exceptions', 'changes', 'claude', 'inbox'];
 
 export function useRefresh() {
   const qc = useQueryClient();
