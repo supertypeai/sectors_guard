@@ -1,5 +1,6 @@
 import {
-  AutoAwesome, Description, Inbox, Dns, History, Keyboard, PlaylistAddCheck, Person, ReportGmailerrorred, Shield, Timeline, Tune,
+  AutoAwesome, Dns, FlagOutlined, History, Keyboard, PlaylistAddCheck, Person, ReportGmailerrorred, Shield, Timeline,
+  Tune,
 } from '@mui/icons-material';
 import { Box, Dialog, DialogContent, DialogTitle, GlobalStyles, Stack, Typography } from '@mui/material';
 import { Command } from 'cmdk';
@@ -10,19 +11,22 @@ import { fd } from '../theme';
 import { keyLabel } from './format';
 import { useDebounced, useManifest } from './queries';
 import { useGuardStore } from './store';
-import { Kbd, StatusBadge } from './ui';
+import { GroupIcon, Kbd, ReportedBadge, StatusBadge } from './ui';
 import useGo from './useGo';
 
 export const PAGES = [
   { path: '/overview', label: 'Overview', key: 'o', icon: Dns },
   { path: '/findings', label: 'Findings', key: 'f', icon: PlaylistAddCheck },
-  { path: '/inbox', label: 'Inbox', key: 'i', icon: Inbox },
   { path: '/checks', label: 'Checks', key: 'c', icon: Tune },
   { path: '/runs', label: 'Runs', key: 'r', icon: History },
   { path: '/exceptions', label: 'Exceptions', key: 'e', icon: Shield },
   { path: '/activity', label: 'Activity', key: 'a', icon: Timeline },
   { path: '/claude', label: 'Claude (MCP)', key: 'm', icon: AutoAwesome },
 ];
+
+export const REPORTED_PATH = '/findings?source=reported';
+export const GO = [...PAGES.slice(0, 2), { path: REPORTED_PATH, label: 'Reported issues', key: 'i', icon: FlagOutlined },
+  ...PAGES.slice(2)];
 
 const css = {
   '[cmdk-overlay]': { position: 'fixed', inset: 0, background: 'rgba(35,31,26,0.28)', zIndex: 1400 },
@@ -52,7 +56,7 @@ export default function CommandPalette() {
   const [search, setSearch] = useState('');
   const q = useDebounced(search.trim());
   const manifest = useManifest();
-  const found = useQuery(['guard', 'palette', q], () => guardAPI.findings({ q, view: 'open', limit: 8 }),
+  const found = useQuery(['guard', 'palette', q], () => guardAPI.findings({ q, view: 'open', source: 'all', limit: 8 }),
     { enabled: open && q.length > 1, keepPreviousData: true });
 
   const go = (to) => {
@@ -72,7 +76,8 @@ export default function CommandPalette() {
             <Command.Group heading="Findings">
               {found.data.findings.map((f) => (
                 <Command.Item key={f.fingerprint} value={`${f.fingerprint} ${f.message} ${search}`}
-                  onSelect={() => go(`/findings?view=open&fp=${f.fingerprint}`)}>
+                  onSelect={() => go(f.check_name === 'reported' ? `${REPORTED_PATH}&box=all&fp=${f.fingerprint}`
+                    : `/findings?view=open&fp=${f.fingerprint}`)}>
                   <StatusBadge status={f.severity} />
                   <Box sx={{ minWidth: 0, flex: 1 }}>
                     <Typography variant="body2" noWrap>{f.message}</Typography>
@@ -80,12 +85,13 @@ export default function CommandPalette() {
                       {`${f.target} / ${f.check_name} · ${keyLabel(f)}`}
                     </Typography>
                   </Box>
+                  {f.check_name === 'reported' && <ReportedBadge />}
                 </Command.Item>
               ))}
             </Command.Group>
           )}
           <Command.Group heading="Go to">
-            {PAGES.map((p) => (
+            {GO.map((p) => (
               <Command.Item key={p.path} value={`go ${p.label}`} onSelect={() => go(p.path)}>
                 {icon(p.icon)}<Box sx={{ flex: 1 }}>{p.label}</Box><Kbd>{`G ${p.key.toUpperCase()}`}</Kbd>
               </Command.Item>
@@ -94,7 +100,7 @@ export default function CommandPalette() {
           <Command.Group heading="Targets">
             {(manifest.data?.targets || []).map((t) => (
               <Command.Item key={t.name} value={`target ${t.name}`} onSelect={() => go(`/checks?target=${t.name}`)}>
-                {icon(Description)}<Box sx={{ flex: 1, fontFamily: fd.mono, fontSize: 13 }}>{t.name}</Box>
+                <GroupIcon target={t.name} size={17} /><Box sx={{ flex: 1, fontFamily: fd.mono, fontSize: 13 }}>{t.name}</Box>
                 <Typography variant="caption" color="text.secondary">{`${t.checks.length} checks`}</Typography>
               </Command.Item>
             ))}
@@ -120,7 +126,7 @@ export default function CommandPalette() {
 }
 
 const SHORTCUTS = [
-  ['Anywhere', [['Ctrl K', 'Command menu'], ['?', 'This list'], ['I', 'Report an issue'], ...PAGES.map((p) => [`G ${p.key.toUpperCase()}`, p.label])]],
+  ['Anywhere', [['Ctrl K', 'Command menu'], ['?', 'This list'], ['I', 'Report an issue'], ...GO.map((p) => [`G ${p.key.toUpperCase()}`, p.label])]],
   ['Findings', [['/', 'Search'], ['J / K', 'Next / previous row'], ['X', 'Select row'], ['Enter', 'Open'],
     ['A', 'Acknowledge'], ['S', 'Snooze'], ['Esc', 'Clear selection / close']]],
 ];

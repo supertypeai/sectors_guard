@@ -1,4 +1,9 @@
-import { Add, Check, Close, ContentCopy, ErrorOutline, FilterAltOff, Search } from '@mui/icons-material';
+import {
+  AccountBalanceOutlined, Add, AutoAwesome, BugReportOutlined, CancelOutlined, CategoryOutlined, Check,
+  CheckCircleOutline, Close, ContentCopy, DashboardOutlined, ErrorOutline, FactCheckOutlined, FilterAltOff,
+  FlagOutlined, HubOutlined, InfoOutlined, RadioButtonUnchecked, RemoveCircleOutline, Replay, Search,
+  ShieldOutlined, ShowChart, SkipNext, SnoozeOutlined, VisibilityOutlined, WarningAmberRounded,
+} from '@mui/icons-material';
 import {
   Box, Button, ButtonBase, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, InputAdornment,
   MenuItem, Pagination, Popover, Select, Skeleton, Stack, TextField, Tooltip, Typography,
@@ -7,38 +12,116 @@ import { forwardRef, useMemo, useState } from 'react';
 import { fd, tone } from '../theme';
 import { errorText, fullTime, isSnoozed, relTime } from './format';
 
-const STATUS_TONE = { FAIL: 'danger', WARN: 'warn', INFO: 'info', PASS: 'success', ERROR: 'destructive',
-  NO_DATA: 'muted', SKIPPED: 'muted' };
-const STATE_TONE = { open: 'danger', regressed: 'danger', acknowledged: 'primary', snoozed: 'warn', resolved: 'success' };
-const STATE_LABEL = { open: 'Open', regressed: 'Regressed', acknowledged: 'Acknowledged', snoozed: 'Snoozed',
-  resolved: 'Resolved' };
+export const STATUS = {
+  FAIL: ['danger', CancelOutlined], WARN: ['warn', WarningAmberRounded], INFO: ['info', InfoOutlined],
+  PASS: ['success', CheckCircleOutline], ERROR: ['destructive', BugReportOutlined],
+  NO_DATA: ['muted', RemoveCircleOutline], SKIPPED: ['muted', SkipNext],
+};
 
-export function Pill({ name, children, dot = true, sx }) {
+export const STATES = {
+  open: ['Open', RadioButtonUnchecked, fd.mutedFg],
+  regressed: ['Regressed', Replay, fd.danger],
+  acknowledged: ['Acknowledged', VisibilityOutlined, fd.primary],
+  snoozed: ['Snoozed', SnoozeOutlined, fd.mutedFg],
+  resolved: ['Resolved', CheckCircleOutline, fd.successInk],
+  expected: ['Expected', ShieldOutlined, fd.primary],
+};
+
+export const GROUPS = {
+  prices: ['Prices', ShowChart, ['tier1_prices', 'sgx_prices', 'idx_trading', 'filings']],
+  completeness: ['Completeness', FactCheckOutlined, ['dividends', 'monthly_loads', 'reporting_cadence']],
+  stock_page: ['Stock page', DashboardOutlined, ['stock_page', 'company_text']],
+  financials: ['Financials', AccountBalanceOutlined,
+    ['financials_annual', 'financials_quarterly', 'financial_sources', 'website_financials']],
+  pipeline: ['Pipeline', HubOutlined, ['pipeline_health', 'derived_freshness']],
+};
+const OTHER = ['Other', CategoryOutlined, []];
+const GENERAL = ['General report', FlagOutlined, []];
+const GROUP_OF = Object.fromEntries(Object.entries(GROUPS).flatMap(([g, [, , ts]]) => ts.map((t) => [t, g])));
+export const groupOf = (target) => GROUP_OF[target] || 'other';
+const groupMeta = (target) => (target === 'general' ? GENERAL : GROUPS[groupOf(target)] || OTHER);
+
+export const GroupIcon = ({ target, group, size = 16 }) => {
+  const [label, Icon] = group ? GROUPS[group] || OTHER : groupMeta(target);
+  return <Tooltip title={label}><Icon aria-label={label} sx={{ fontSize: size, color: fd.primary, flexShrink: 0 }} /></Tooltip>;
+};
+
+export function Pill({ name, children, icon: Icon, dot = !Icon, sx }) {
   const t = tone(name);
   return (
-    <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.6, px: 0.9, height: 22,
+    <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, px: 0.8, height: 22,
       borderRadius: '6px', bgcolor: t.bg, color: t.fg, fontSize: 11.5, fontWeight: 700, whiteSpace: 'nowrap',
-      letterSpacing: 0.2, ...sx }}>
-      {dot && <Box component="span" sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: t.fg }} />}
+      letterSpacing: 0.2, fontVariantNumeric: 'tabular-nums', ...sx }}>
+      {Icon && <Icon sx={{ fontSize: 14, ml: -0.25 }} />}
+      {!Icon && dot && <Box component="span" sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: t.fg }} />}
       {children}
     </Box>
   );
 }
 
-export const StatusBadge = ({ status }) => (
-  <Pill name={STATUS_TONE[status] || 'muted'}>{status === 'NO_DATA' ? 'NO DATA' : status}</Pill>
-);
+export const StatusBadge = ({ status, count }) => {
+  const [name, Icon] = STATUS[status] || STATUS.NO_DATA;
+  const label = status === 'NO_DATA' ? 'NO DATA' : status;
+  return <Pill name={name} icon={Icon}>{count != null ? `${count.toLocaleString()} ${label}` : label}</Pill>;
+};
 
 export const stateOf = (f) => (f.state !== 'resolved' && isSnoozed(f) ? 'snoozed' : f.state);
 
-export const StateChip = ({ finding }) => {
-  const s = stateOf(finding);
-  return <Pill name={STATE_TONE[s]} dot={false} sx={{ bgcolor: 'transparent', border: `1px solid ${tone(STATE_TONE[s]).border}` }}>{STATE_LABEL[s]}</Pill>;
+export const StateChip = ({ finding, state = stateOf(finding) }) => {
+  const [label, Icon, color] = STATES[state] || STATES.open;
+  return (
+    <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, px: 0.8, height: 22,
+      borderRadius: '6px', border: `1px solid ${fd.borderSoft}`, bgcolor: fd.card, color: fd.fg, fontSize: 12,
+      fontWeight: 500, whiteSpace: 'nowrap' }}>
+      <Icon sx={{ fontSize: 14, color }} />{label}
+    </Box>
+  );
 };
 
-export const ViaBadge = ({ event }) => (event?.detail?.via === 'mcp' ? (
-  <Pill name="info" dot={false} sx={{ height: 18, fontSize: 10.5, px: 0.6 }}>via Claude</Pill>
-) : null);
+const COUNT_LOOK = { danger: [fd.danger, '#fff'], strong: [fd.fg, '#fff'], muted: [fd.muted, fd.mutedFg] };
+
+export function CountBadge({ count, tone: t = 'muted', icon: Icon, label }) {
+  if (!count) return null;
+  const [bg, fg] = COUNT_LOOK[t] || COUNT_LOOK.muted;
+  return (
+    <Box component="span" aria-label={label} sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.25, px: 0.75,
+      minWidth: 20, height: 18, borderRadius: '9px', fontSize: 11, fontWeight: 700, justifyContent: 'center',
+      fontVariantNumeric: 'tabular-nums', bgcolor: bg, color: fg }}>
+      {Icon && <Icon sx={{ fontSize: 12 }} />}
+      {count > 999 ? '999+' : count.toLocaleString()}
+    </Box>
+  );
+}
+
+export const TierBadge =({ tier }) => {
+  const look = { 1: { bgcolor: fd.primary, color: '#fff' }, 2: { bgcolor: fd.accent, color: fd.primary } }[tier]
+    || { bgcolor: 'transparent', color: fd.mutedFg, boxShadow: `inset 0 0 0 1px ${fd.border}` };
+  return (
+    <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', px: 0.7, height: 18, borderRadius: '5px',
+      fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap', ...look }}>{`Tier ${tier}`}</Box>
+  );
+};
+
+const smallPill = { height: 20, fontSize: 11, px: 0.6, fontWeight: 600 };
+
+export const ClaudeBadge = () => <Pill name="primary" icon={AutoAwesome} sx={smallPill}>via Claude</Pill>;
+
+export const ReportedBadge = () => <Pill name="muted" icon={FlagOutlined} sx={smallPill}>Reported</Pill>;
+
+export const ViaBadge = ({ event, via = event?.detail?.via }) => (via === 'mcp' ? <ClaudeBadge /> : null);
+
+export function TargetLabel({ target, check, strong, sx }) {
+  return (
+    <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75, minWidth: 0, ...sx }}>
+      <GroupIcon target={target} />
+      <Box component="span" sx={{ fontFamily: fd.mono, fontSize: 12.5, fontWeight: strong ? 600 : 400,
+        overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        {target}
+        {check && <Box component="span" sx={{ color: fd.mutedFg, fontWeight: 400 }}>{` / ${check}`}</Box>}
+      </Box>
+    </Box>
+  );
+}
 
 export const Mono = ({ children, sx }) => (
   <Box component="span" sx={{ fontFamily: fd.mono, fontSize: '0.95em', ...sx }}>{children}</Box>

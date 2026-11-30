@@ -1,6 +1,6 @@
 import {
-  BookmarkBorder, CheckCircleOutline, Close, DeleteOutline, ExpandLess, ExpandMore, KeyboardArrowDown, OpenInFull,
-  ReportGmailerrorred, SnoozeOutlined, Sort, Visibility,
+  BookmarkBorder, CheckCircleOutline, Close, DeleteOutline, ExpandLess, ExpandMore, FlagOutlined, KeyboardArrowDown,
+  OpenInFull, ReportGmailerrorred, RuleOutlined, SnoozeOutlined, Sort, Visibility,
 } from '@mui/icons-material';
 import {
   Box, Button, ButtonBase, Checkbox, Divider, IconButton, ListItemText, Menu, MenuItem, Skeleton, Stack, Tab, Tabs,
@@ -11,19 +11,20 @@ import { useQuery } from 'react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
 import ExceptionDrawer from '../../guard/ExceptionDrawer';
 import { keyLabel, plural } from '../../guard/format';
-import { useSearchText } from '../../guard/queries';
+import { useOverview, useSearchText } from '../../guard/queries';
 import SnoozeDialog from '../../guard/SnoozeDialog';
 import { useGuardStore } from '../../guard/store';
 import { useBulk } from '../../guard/useAct';
 import useKeys from '../../guard/useKeys';
 import useUrlParams from '../../guard/useUrlParams';
 import {
-  chipSx, EmptyState, ErrorState, FilterMenu, Kbd, Mono, NoMatches, PageHeader, Panel, Pill, RelTime, RowsSkeleton,
-  SearchField, StateChip, StatusBadge,
+  chipSx, CountBadge, EmptyState, ErrorState, FilterMenu, Kbd, Mono, NoMatches, PageHeader, Panel, Pill, RelTime,
+  RowsSkeleton, SearchField, StateChip, STATES, StatusBadge, TargetLabel,
 } from '../../guard/ui';
 import { guardAPI } from '../../services/api';
 import { fd } from '../../theme';
 import FindingDrawer, { LABELS } from './FindingDrawer';
+import Reported from './Reported';
 
 const DEFAULTS = { view: 'attention', severity: [], target: [], check: '', q: '', sort: 'newest', by: 'check', fp: '' };
 const VIEWS = [['attention', 'Needs attention'], ['open', 'All open'], ['acknowledged', 'Acknowledged'],
@@ -90,16 +91,18 @@ function Row({ f, selected, focused, onSelect, onFocus, onOpen, onAck, onSnooze 
       sx={{ height: 44, px: 1.5, borderTop: `1px solid ${fd.borderSoft}`, cursor: 'pointer', position: 'relative',
         bgcolor: selected ? fd.accent : focused ? fd.bg : undefined,
         boxShadow: focused ? `inset 2px 0 0 ${fd.primary}` : undefined,
-        '&:hover': { bgcolor: selected ? fd.accent : fd.bg }, '&:hover .row-actions': { opacity: 1 } }}>
+        '&:hover': { bgcolor: selected ? fd.accent : fd.bg },
+        '&:hover .row-actions, &:focus-within .row-actions': { opacity: 1 } }}>
       <Checkbox size="small" checked={selected} onClick={(e) => e.stopPropagation()} onChange={onSelect} sx={{ p: 0.5 }} />
-      <Mono sx={{ width: 190, flexShrink: 0, fontSize: 12.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+      <Mono sx={{ width: 190, flexShrink: 0, fontSize: 12.5, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis',
+        whiteSpace: 'nowrap' }}>
         {keyLabel(f)}
       </Mono>
       <Tooltip title={f.message} enterDelay={600}>
         <Typography variant="body2" noWrap sx={{ flex: 1, minWidth: 0 }}>{f.message}</Typography>
       </Tooltip>
       {note && <Tooltip title={`Claude: ${note[0]}`}><span><Pill name={note[1]} sx={{ height: 20, fontSize: 11 }}>{note[0]}</Pill></span></Tooltip>}
-      <StateChip finding={f} />
+      <Box sx={{ width: 120, flexShrink: 0, display: 'flex', justifyContent: 'flex-end' }}><StateChip finding={f} /></Box>
       <RelTime ts={f.first_seen} sx={{ width: 76, textAlign: 'right', fontSize: 12.5, color: fd.mutedFg }} />
       <Stack className="row-actions" direction="row" onClick={(e) => e.stopPropagation()}
         sx={{ opacity: 0, position: 'absolute', right: 8, bgcolor: fd.card, borderRadius: '8px', boxShadow: fd.shadow,
@@ -130,13 +133,15 @@ function Group({ g, base, by, sort, collapsed, onToggle, onRows, onOpenList, ctx
         <Checkbox size="small" sx={{ p: 0.5 }} disabled={!rows.length} checked={rows.length > 0 && picked.length === rows.length}
           indeterminate={picked.length > 0 && picked.length < rows.length}
           onChange={() => ctx.selectMany(rows, picked.length < rows.length)} />
-        <StatusBadge status={g.severity} />
-        <ButtonBase onClick={onToggle} sx={{ flex: 1, justifyContent: 'flex-start', gap: 1, minWidth: 0, height: '100%' }}>
-          <Mono sx={{ fontWeight: 600, fontSize: 13 }}>{g.target}</Mono>
-          {g.check_name && <><Typography color="text.secondary">/</Typography><Mono sx={{ fontSize: 13 }}>{g.check_name}</Mono></>}
-          <Typography variant="body2" sx={{ color: fd.mutedFg, ml: 0.5 }}>{g.count.toLocaleString()}</Typography>
-          {g.new_24h > 0 && <Pill name="info" dot={false}>{`+${g.new_24h} new`}</Pill>}
-          {g.regressed > 0 && <Pill name="danger" dot={false}>{`${g.regressed} regressed`}</Pill>}
+        <Box sx={{ width: 64, flexShrink: 0 }}><StatusBadge status={g.severity} /></Box>
+        <ButtonBase onClick={onToggle} aria-expanded={!collapsed}
+          sx={{ flex: 1, justifyContent: 'flex-start', gap: 1.25, minWidth: 0, height: '100%', borderRadius: '6px' }}>
+          <TargetLabel target={g.target} check={g.check_name} strong sx={{ '& > span:last-of-type': { fontSize: 13 } }} />
+          <Typography variant="body2" sx={{ color: fd.mutedFg, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+            {plural(g.count, 'finding')}
+          </Typography>
+          {g.new_24h > 0 && <Pill name="muted" dot={false}>{`${g.new_24h.toLocaleString()} new today`}</Pill>}
+          {g.regressed > 0 && <Pill name="danger" icon={STATES.regressed[1]}>{`${g.regressed.toLocaleString()} regressed`}</Pill>}
         </ButtonBase>
         {by === 'check' && (
           <Button size="small" variant="text" onClick={onOpenList} sx={{ color: fd.mutedFg }}>Open as list</Button>
@@ -195,12 +200,11 @@ const commonKey = (list) => {
     .filter(([k, v]) => rest.every((f) => JSON.stringify(f.key?.[k]) === JSON.stringify(v))));
 };
 
-export default function Findings() {
+function CheckFindings() {
   const [p, set] = useUrlParams(DEFAULTS);
   const [text, setText] = useSearchText(p.q, (q) => set({ q }));
   const search = useRef(null);
   const bulk = useBulk();
-  const setReporting = useGuardStore((s) => s.setReporting);
   const [selected, setSelected] = useState({});
   const [focus, setFocus] = useState(null);
   const [collapsed, setCollapsed] = useState({});
@@ -209,7 +213,7 @@ export default function Findings() {
   const [sortAnchor, setSortAnchor] = useState(null);
   const rowsRef = useRef({});
 
-  const base = { view: p.view, severity: p.severity.join(',') || undefined, target: p.target.join(',') || undefined,
+  const base = { source: 'checks', view: p.view, severity: p.severity.join(',') || undefined, target: p.target.join(',') || undefined,
     check: p.check || undefined, q: p.q || undefined };
   const groups = useQuery(['guard', 'groups', base, p.by], () => guardAPI.groups({ ...base, by: p.by }),
     { keepPreviousData: true, refetchInterval: 60000 });
@@ -280,15 +284,6 @@ export default function Findings() {
 
   return (
     <>
-      <PageHeader title="Findings" subtitle="What the checks found, grouped by where it came from"
-        actions={(
-          <>
-            <SearchField ref={search} value={text} onChange={setText} placeholder="Search message, symbol or fingerprint" width={320} />
-            <SavedViews />
-            <Button variant="contained" size="small" startIcon={<ReportGmailerrorred />}
-              onClick={() => setReporting({ target: p.target.length === 1 ? p.target[0] : 'general' })}>Report issue</Button>
-          </>
-        )} />
       <Tabs value={p.view} onChange={(_, v) => set({ view: v })} sx={{ mb: 1.5, borderBottom: `1px solid ${fd.borderSoft}` }}>
         {VIEWS.map(([v, label]) => (
           <Tab key={v} value={v} label={(
@@ -309,6 +304,7 @@ export default function Findings() {
           options={Object.entries(facets.check_name).map(([value, count]) => ({ value, count, mono: true }))} />
         {filtered ? <Button size="small" variant="text" onClick={clear} sx={{ color: fd.mutedFg }}>Clear filters</Button> : null}
         <Box sx={{ flex: 1 }} />
+        <SearchField ref={search} value={text} onChange={setText} placeholder="Search message, symbol or fingerprint" width={300} />
         <ToggleButtonGroup size="small" exclusive value={p.by} onChange={(_, v) => v && set({ by: v })}>
           <ToggleButton value="check" sx={{ px: 1.5, fontSize: 12.5 }}>By check</ToggleButton>
           <ToggleButton value="target" sx={{ px: 1.5, fontSize: 12.5 }}>By target</ToggleButton>
@@ -321,6 +317,7 @@ export default function Findings() {
             <MenuItem key={k} selected={p.sort === k} onClick={() => { set({ sort: k }); setSortAnchor(null); }}>{label}</MenuItem>
           ))}
         </Menu>
+        <SavedViews />
       </Stack>
       {groups.error && <ErrorState error={groups.error} onRetry={groups.refetch} what="findings" />}
       {groups.isLoading && [0, 1, 2].map((i) => <Skeleton key={i} variant="rounded" height={46} sx={{ mb: 1.5 }} />)}
@@ -362,6 +359,59 @@ export default function Findings() {
       <FindingDrawer fp={p.fp || null} onClose={() => set({ fp: '' })} onOpen={(fp) => set({ fp })}
         onMarkExpected={(f) => setExpected({ target: f.target, check: f.check_name, match: f.key })} />
       <ExceptionDrawer open={!!expected} initial={expected} onClose={() => setExpected(null)} />
+    </>
+  );
+}
+
+const WRAP = { source: 'checks', target: [] };
+const SOURCES = {
+  checks: ['From checks', RuleOutlined, 'What the scheduled checks found, grouped by where it came from'],
+  reported: ['Reported', FlagOutlined, 'Issues people and Claude reported. Take one, work it, close it.'],
+};
+
+function SourceSwitch({ value, counts, onChange }) {
+  return (
+    <Stack direction="row" role="tablist" aria-label="Source" spacing={0.5}
+      sx={{ p: 0.5, mb: 2, bgcolor: fd.muted, borderRadius: '12px', width: 'fit-content' }}>
+      {Object.entries(SOURCES).map(([k, [label, Icon]]) => {
+        const on = value === k;
+        const [count, t] = counts[k] || [];
+        return (
+          <ButtonBase key={k} role="tab" aria-selected={on} onClick={() => onChange(k)}
+            sx={{ gap: 1, height: 36, px: 1.75, borderRadius: '8px', fontSize: 13.5, fontWeight: on ? 600 : 500,
+              color: on ? fd.fg : fd.mutedFg, bgcolor: on ? fd.card : 'transparent',
+              boxShadow: on ? '0 1px 2px rgba(35,31,26,0.08), 0 0 0 1px rgba(35,31,26,0.06)' : 'none',
+              transitionProperty: 'background-color, color', transitionDuration: '150ms', '&:hover': { color: fd.fg } }}>
+            <Icon sx={{ fontSize: 17, color: on ? fd.primary : 'inherit' }} />
+            {label}
+            <CountBadge count={count} tone={t} />
+          </ButtonBase>
+        );
+      })}
+    </Stack>
+  );
+}
+
+export default function Findings() {
+  const [p] = useUrlParams(WRAP);
+  const navigate = useNavigate();
+  const { data } = useOverview();
+  const setReporting = useGuardStore((s) => s.setReporting);
+  const source = SOURCES[p.source] ? p.source : 'checks';
+  const counts = {
+    checks: [data?.kpis.attention, data?.kpis.attention_fail ? 'danger' : 'muted'],
+    reported: [data?.reported?.new, 'strong'],
+  };
+  return (
+    <>
+      <PageHeader title="Findings" subtitle={SOURCES[source][2]}
+        actions={(
+          <Button variant="contained" size="small" startIcon={<ReportGmailerrorred />}
+            onClick={() => setReporting({ target: p.target.length === 1 ? p.target[0] : 'general' })}>Report issue</Button>
+        )} />
+      <SourceSwitch value={source} counts={counts}
+        onChange={(s) => s !== source && navigate(s === 'reported' ? '/findings?source=reported' : '/findings')} />
+      {source === 'reported' ? <Reported /> : <CheckFindings />}
     </>
   );
 }

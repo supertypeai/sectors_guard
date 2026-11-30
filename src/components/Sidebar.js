@@ -1,12 +1,12 @@
 import {
-  AccountTree, Analytics, Assessment, BarChart, Email, Functions, Logout, Search, ShieldOutlined,
+  AccountTree, Analytics, Assessment, BarChart, Email, FlagOutlined, Functions, Logout, Search, ShieldOutlined,
 } from '@mui/icons-material';
 import { Avatar, Box, ButtonBase, Stack, Tooltip, Typography } from '@mui/material';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { PAGES } from '../guard/CommandPalette';
-import { useInboxCounts, useOverview } from '../guard/queries';
+import { useOverview } from '../guard/queries';
 import { useGuardStore } from '../guard/store';
-import { Kbd } from '../guard/ui';
+import { CountBadge, Kbd } from '../guard/ui';
 import { clearAuthToken } from '../services/api';
 import { fd } from '../theme';
 
@@ -27,7 +27,7 @@ const itemSx = {
   '&.active svg': { color: fd.primary },
 };
 
-function Item({ path, label, icon: Icon, count, tone }) {
+function Item({ path, label, icon: Icon, badges = [] }) {
   const guarded = (e) => {
     const s = useGuardStore.getState();
     if (!s.leaveGuard) return;
@@ -38,11 +38,7 @@ function Item({ path, label, icon: Icon, count, tone }) {
     <ButtonBase component={NavLink} to={path} sx={itemSx} onClick={guarded}>
       <Icon />
       <Box component="span" sx={{ flex: 1, textAlign: 'left' }}>{label}</Box>
-      {count > 0 && (
-        <Box component="span" sx={{ px: 0.75, minWidth: 20, height: 18, borderRadius: '9px', fontSize: 11, fontWeight: 700,
-          display: 'grid', placeItems: 'center', bgcolor: tone === 'danger' ? fd.danger : fd.muted,
-          color: tone === 'danger' ? '#fff' : fd.mutedFg }}>{count > 999 ? '999+' : count}</Box>
-      )}
+      {badges.map((b) => <CountBadge key={b.label} {...b} />)}
     </ButtonBase>
   );
 }
@@ -54,12 +50,16 @@ const Heading = ({ children }) => (
 export default function Sidebar() {
   const navigate = useNavigate();
   const { data } = useOverview();
-  const inbox = useInboxCounts();
   const actor = useGuardStore((s) => s.actor);
   const changeActor = useGuardStore((s) => s.changeActor);
   const setPalette = useGuardStore((s) => s.setPalette);
-  const counts = { '/findings': [data?.kpis.attention, data?.kpis.attention_fail ? 'danger' : 'muted'],
-    '/exceptions': [data?.exceptions.active, 'muted'], '/inbox': [inbox.data?.counts.new, 'danger'] };
+  const badges = {
+    '/findings': [
+      { count: data?.kpis.attention, tone: data?.kpis.attention_fail ? 'danger' : 'muted', label: 'Findings need attention' },
+      { count: data?.reported?.new, tone: 'strong', icon: FlagOutlined, label: 'New reported issues' },
+    ],
+    '/exceptions': [{ count: data?.exceptions.active, label: 'Active exceptions' }],
+  };
   return (
     <Box component="nav" sx={{ width: 240, flexShrink: 0, height: '100vh', position: 'sticky', top: 0, display: 'flex',
       flexDirection: 'column', bgcolor: fd.sidebar, borderRight: `1px solid ${fd.borderSoft}`, px: 1.5, py: 2 }}>
@@ -79,7 +79,7 @@ export default function Sidebar() {
       <Box sx={{ flex: 1, overflow: 'auto', mt: 0.5 }}>
         <Heading>Monitor</Heading>
         <Stack spacing={0.25}>
-          {PAGES.map((p) => <Item key={p.path} {...p} count={counts[p.path]?.[0]} tone={counts[p.path]?.[1]} />)}
+          {PAGES.map((p) => <Item key={p.path} {...p} badges={badges[p.path]} />)}
         </Stack>
         <Heading>Legacy validators</Heading>
         <Stack spacing={0.25}>{LEGACY.map((p) => <Item key={p.path} {...p} />)}</Stack>

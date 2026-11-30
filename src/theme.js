@@ -7,7 +7,7 @@ export const fd = {
   sidebarFg: '#453E36',
   fg: '#231F1A',
   mutedFg: '#5E5750',
-  subtle: '#858585',
+  subtle: '#736C65',
   border: '#CFC8BA',
   borderSoft: '#E4DFD5',
   muted: '#EBE7E0',
@@ -79,6 +79,11 @@ const theme = createTheme({
         'code, kbd, pre': { fontFamily: fd.mono },
       },
     },
+    MuiButtonBase: {
+      styleOverrides: {
+        root: { '&.Mui-focusVisible': { outline: `2px solid ${fd.primary}`, outlineOffset: 2 } },
+      },
+    },
     MuiButton: {
       defaultProps: { disableElevation: true },
       styleOverrides: {
@@ -115,7 +120,7 @@ const theme = createTheme({
     MuiInputLabel: { styleOverrides: { root: { fontSize: 13 } } },
     MuiTableCell: {
       styleOverrides: {
-        root: { borderColor: fd.borderSoft, fontSize: 13, paddingTop: 10, paddingBottom: 10 },
+        root: { borderColor: fd.borderSoft, fontSize: 13, paddingTop: 10, paddingBottom: 10, fontVariantNumeric: 'tabular-nums' },
         head: { backgroundColor: fd.sidebar, color: fd.mutedFg, fontSize: 11, fontWeight: 700,
           textTransform: 'uppercase', letterSpacing: 0.3, paddingTop: 8, paddingBottom: 8 },
       },

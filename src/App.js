@@ -3,7 +3,7 @@ import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-
 import { Toaster } from 'sonner';
 import Sidebar from './components/Sidebar';
 import ActorDialog from './guard/ActorDialog';
-import CommandPalette, { PAGES } from './guard/CommandPalette';
+import CommandPalette, { GO, REPORTED_PATH } from './guard/CommandPalette';
 import ReportDialog from './guard/ReportDialog';
 import { useGuardStore } from './guard/store';
 import { ConfirmDialog } from './guard/ui';
@@ -16,7 +16,6 @@ import Checks from './pages/guard/Checks';
 import Claude from './pages/guard/Claude';
 import Exceptions from './pages/guard/Exceptions';
 import Findings from './pages/guard/Findings';
-import Inbox from './pages/guard/Inbox';
 import Overview from './pages/guard/Overview';
 import Runs from './pages/guard/Runs';
 import RPCValidation from './pages/RPCValidation';
@@ -28,7 +27,7 @@ import { getAuthToken } from './services/api';
 import { fd } from './theme';
 
 const ROUTES = [
-  ['/overview', Overview], ['/findings', Findings], ['/inbox', Inbox], ['/checks', Checks], ['/runs', Runs],
+  ['/overview', Overview], ['/findings', Findings], ['/checks', Checks], ['/runs', Runs],
   ['/exceptions', Exceptions], ['/activity', Activity], ['/claude', Claude], ['/dashboard', Dashboard],
   ['/validation-results', ValidationResults], ['/table-configuration', TableConfiguration],
   ['/visualization', Visualization], ['/workflows', Workflows], ['/rpc-validation', RPCValidation],
@@ -41,9 +40,14 @@ function GlobalKeys() {
     'mod+k': () => setPalette(!palette),
     '?': () => setShortcuts(true),
     i: () => setReporting({ target: 'general' }),
-    ...Object.fromEntries(PAGES.map((p) => [`g ${p.key}`, () => go(p.path)])),
+    ...Object.fromEntries(GO.map((p) => [`g ${p.key}`, () => go(p.path)])),
   });
   return null;
+}
+
+function InboxRedirect() {
+  const { search } = useLocation();
+  return <Navigate to={`${REPORTED_PATH}${search.replace('?', '&')}`} replace />;
 }
 
 function LeaveDialog() {
@@ -69,6 +73,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Navigate to="/overview" replace />} />
             <Route path="/guard" element={<Navigate to="/findings" replace />} />
+            <Route path="/inbox" element={<InboxRedirect />} />
             {ROUTES.map(([path, Page]) => <Route key={path} path={path} element={<Page />} />)}
             <Route path="*" element={<Navigate to="/overview" replace />} />
           </Routes>
