@@ -19,6 +19,7 @@ import FindingDrawer from './FindingDrawer';
 const DEFAULTS = { box: 'new', mine: '', q: '', fp: '', limit: 50, offset: 0 };
 const BOXES = [['new', 'New'], ['in_progress', 'In progress'], ['snoozed', 'Snoozed'], ['done', 'Done'], ['all', 'All']];
 const BOX_STATE = { new: 'open', in_progress: 'acknowledged', snoozed: 'snoozed', done: 'resolved' };
+const BOX_LABEL = Object.fromEntries(BOXES);
 const EMPTY = {
   new: ['Nothing new', 'Reports from people and Claude land here.'],
   in_progress: ['Nobody is on anything', 'Take a report from New to show the team you are on it.'],
@@ -62,7 +63,7 @@ function Row({ item, onOpen, onAct }) {
       <Stack alignItems="flex-end" spacing={0.75} sx={{ flexShrink: 0 }} onClick={(e) => e.stopPropagation()}>
         <Stack direction="row" spacing={0.75} alignItems="center">
           {item.box === 'in_progress' && <Typography variant="caption" color="text.secondary">{`${item.ack_by} is on it`}</Typography>}
-          {item.box !== 'new' && <StateChip state={BOX_STATE[item.box]} />}
+          {item.box !== 'new' && <StateChip state={BOX_STATE[item.box]} label={BOX_LABEL[item.box]} />}
         </Stack>
         <Stack direction="row" spacing={0.75}>
           {item.box === 'new' && <Button size="small" variant="outlined" onClick={() => onAct('ack', item)}>Take it</Button>}

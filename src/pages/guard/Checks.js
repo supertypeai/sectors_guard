@@ -11,14 +11,13 @@ import RunNowButton from '../../guard/RunNowButton';
 import { useGuardStore } from '../../guard/store';
 import useUrlParams from '../../guard/useUrlParams';
 import {
-  ErrorState, KV, Mono, PageHeader, Panel, Pill, RelTime, StatusBadge,
+  ErrorState, GroupIcon, groupOf, GROUPS, KV, Mono, PageHeader, Panel, RelTime, STATUS, StatusBadge, TierBadge,
 } from '../../guard/ui';
 import { guardAPI } from '../../services/api';
-import { fd } from '../../theme';
+import { fd, tone } from '../../theme';
 
 const DEFAULTS = { target: '' };
 const LEGACY = '__legacy';
-const SEV_TONE = { FAIL: 'danger', WARN: 'warn', INFO: 'info' };
 const idOf = (target, check, name) => `${target}|${check}|${name}`;
 const show = (v) => (typeof v === 'boolean' ? (v ? 'on' : 'off') : String(v));
 
@@ -76,10 +75,13 @@ function CheckCard({ target, check, settings, reads, draft, errors, onChange: em
         {settings.severity && (
           <ToggleButtonGroup size="small" exclusive value={val('severity')}
             onChange={(_, v) => v && onChange(target, check, 'severity', v)}>
-            {settings.severity.choices.map((s) => (
-              <ToggleButton key={s} value={s} sx={{ px: 1.25, fontSize: 11.5, fontWeight: 700,
-                '&.Mui-selected': { color: fd[SEV_TONE[s] === 'warn' ? 'warnInk' : SEV_TONE[s]] } }}>{s}</ToggleButton>
-            ))}
+            {settings.severity.choices.map((s) => {
+              const t = tone(STATUS[s][0]);
+              return (
+                <ToggleButton key={s} value={s} sx={{ px: 1.25, fontSize: 11.5, fontWeight: 700,
+                  '&.Mui-selected, &.Mui-selected:hover': { color: t.fg, bgcolor: t.bg } }}>{s}</ToggleButton>
+              );
+            })}
           </ToggleButtonGroup>
         )}
       </Stack>
@@ -134,9 +136,12 @@ export default function Checks() {
   const [saving, setSaving] = useState(false);
   const setLeaveGuard = useGuardStore((s) => s.setLeaveGuard);
 
-  const targets = manifest.data?.targets || [];
+  const targets = useMemo(() => manifest.data?.targets || [], [manifest.data]);
   const current = p.target || targets[0]?.name || '';
   const t = targets.find((x) => x.name === current);
+  const groups = useMemo(() => [...Object.entries(GROUPS), ['other', ['Other']]]
+    .map(([g, [label]]) => [g, label, targets.filter((x) => groupOf(x.name) === g)])
+    .filter(([, , list]) => list.length), [targets]);
   const lastRun = useMemo(() => Object.fromEntries((overview.data?.targets || []).map((x) => [x.name, x.last_run])),
     [overview.data]);
   const dirty = Object.keys(draft).length;
@@ -208,13 +213,23 @@ export default function Checks() {
       {manifest.data && (
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '260px 1fr' }, gap: 2.5, alignItems: 'start' }}>
           <Box sx={{ position: { md: 'sticky' }, top: 16 }}>
-            <Typography variant="overline" sx={{ color: fd.subtle, px: 1.25 }}>Targets</Typography>
-            {targets.map((x) => navItem(x.name, (
-              <>
-                <Mono sx={{ fontSize: 12.5, display: 'block', overflow: 'hidden', textOverflow: 'ellipsis' }}>{x.name}</Mono>
-                <Typography variant="caption" sx={{ color: fd.subtle }}>{`Tier ${x.tier} · ${plural(x.checks.length, 'check')}`}</Typography>
-              </>
-            ), lastRun[x.name] && <StatusBadge status={lastRun[x.name].status} />))}
+            {groups.map(([g, label, list]) => (
+              <Box key={g} sx={{ mb: 1.5 }}>
+                <Stack direction="row" spacing={0.75} alignItems="center" sx={{ px: 1.25, mb: 0.25 }}>
+                  <GroupIcon group={g} size={15} />
+                  <Typography variant="overline" sx={{ color: fd.mutedFg }}>{label}</Typography>
+                </Stack>
+                {list.map((x) => navItem(x.name, (
+                  <>
+                    <Mono sx={{ fontSize: 12.5, display: 'block', overflow: 'hidden', textOverflow: 'ellipsis' }}>{x.name}</Mono>
+                    <Stack direction="row" spacing={0.75} alignItems="center" sx={{ mt: 0.25 }}>
+                      <TierBadge tier={x.tier} />
+                      <Typography variant="caption" color="text.secondary">{plural(x.checks.length, 'check')}</Typography>
+                    </Stack>
+                  </>
+                ), lastRun[x.name] && <StatusBadge status={lastRun[x.name].status} />))}
+              </Box>
+            ))}
             <Typography variant="overline" sx={{ color: fd.subtle, px: 1.25, mt: 2, display: 'block' }}>Existing validators</Typography>
             {navItem(LEGACY, <Typography variant="body2">{`Legacy thresholds · ${manifest.data.legacy.length}`}</Typography>)}
           </Box>
@@ -235,8 +250,9 @@ export default function Checks() {
                 <Stack direction="row" alignItems="flex-start" spacing={2} sx={{ mb: 2 }}>
                   <Box sx={{ flex: 1, minWidth: 0 }}>
                     <Stack direction="row" spacing={1} alignItems="center">
+                      <GroupIcon target={t.name} size={20} />
                       <Mono sx={{ fontSize: 18, fontWeight: 600 }}>{t.name}</Mono>
-                      <Pill name="muted" dot={false}>{`Tier ${t.tier}`}</Pill>
+                      <TierBadge tier={t.tier} />
                     </Stack>
                     <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{t.description}</Typography>
                   </Box>

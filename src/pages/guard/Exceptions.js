@@ -9,7 +9,7 @@ import ExceptionDrawer from '../../guard/ExceptionDrawer';
 import { dateLabel, dayKey, plural } from '../../guard/format';
 import useAct from '../../guard/useAct';
 import {
-  ConfirmDialog, EmptyState, ErrorState, Mono, PageHeader, Panel, RelTime, RowsSkeleton,
+  ConfirmDialog, EmptyState, ErrorState, PageHeader, Panel, RelTime, RowsSkeleton, TargetLabel,
 } from '../../guard/ui';
 import { guardAPI } from '../../services/api';
 import { fd, tone } from '../../theme';
@@ -65,7 +65,7 @@ export default function Exceptions() {
                 const left = daysLeft(r.expires);
                 return (
                   <TableRow key={r.id} sx={{ opacity: left < 0 ? 0.55 : 1 }}>
-                    <TableCell><Mono sx={{ fontSize: 12.5 }}>{`${r.target} / ${r.check_name}`}</Mono></TableCell>
+                    <TableCell><TargetLabel target={r.target} check={r.check_name} /></TableCell>
                     <TableCell>
                       <Stack direction="row" gap={0.5} flexWrap="wrap">
                         {Object.entries(r.match).map(([k, v]) => (

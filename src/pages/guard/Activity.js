@@ -14,7 +14,7 @@ import { useManifest, useSearchText } from '../../guard/queries';
 import useUrlParams from '../../guard/useUrlParams';
 import {
   chipSx, EmptyState, ErrorState, FilterMenu, KV, Mono, NoMatches, PageHeader, Pager, Panel, RelTime, RowsSkeleton,
-  SearchField, ViaBadge,
+  SearchField, TargetLabel, ViaBadge,
 } from '../../guard/ui';
 import { guardAPI } from '../../services/api';
 import { fd } from '../../theme';
@@ -166,9 +166,7 @@ export default function Activity() {
                         <Stack direction="row" spacing={1} alignItems="center">
                           <Icon sx={{ fontSize: 16, color: fd.mutedFg }} />
                           <Typography variant="body2" sx={{ fontWeight: 500, whiteSpace: 'nowrap' }}>{verb}</Typography>
-                          {e.target && <Mono sx={{ fontSize: 12.5, color: fd.mutedFg, whiteSpace: 'nowrap' }}>
-                            {e.check_name ? `${e.target} / ${e.check_name}` : e.target}
-                          </Mono>}
+                          {e.target && <TargetLabel target={e.target} check={e.check_name} sx={{ flexShrink: 0 }} />}
                           <Typography variant="body2" color="text.secondary" noWrap sx={{ minWidth: 0 }}>{e.summary}</Typography>
                         </Stack>
                       </TableCell>

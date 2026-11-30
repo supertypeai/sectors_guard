@@ -9,7 +9,7 @@ import { dayLabel, plural, schedule, wib } from '../../guard/format';
 import { useOverview } from '../../guard/queries';
 import RunNowButton from '../../guard/RunNowButton';
 import {
-  ErrorState, Mono, PageHeader, Panel, Pill, RelTime, RowsSkeleton, StatusBadge,
+  ErrorState, Mono, PageHeader, Panel, RelTime, RowsSkeleton, STATES, STATUS, StatusBadge, TargetLabel, TierBadge,
 } from '../../guard/ui';
 import { guardAPI } from '../../services/api';
 import { fd, tone } from '../../theme';
@@ -77,7 +77,7 @@ function SinceLastVisit() {
     [data.resolved.count, 'resolved', '/findings?view=resolved', fd.successInk],
     [runProblems, runProblems === 1 ? 'run failed' : 'runs failed', '/runs', fd.danger],
     [people, people === 1 ? 'change by people' : 'changes by people', '/activity?via=ui', fd.fg],
-    [claude, claude === 1 ? 'action by Claude' : 'actions by Claude', '/activity?via=mcp', fd.info],
+    [claude, claude === 1 ? 'action by Claude' : 'actions by Claude', '/activity?via=mcp', fd.primary],
   ];
   return (
     <Panel sx={{ px: 2, py: 1.5, mb: 2.5 }}>
@@ -99,11 +99,15 @@ function SinceLastVisit() {
   );
 }
 
-function Kpi({ label, value, sub, to, accent }) {
+function Kpi({ label, value, sub, to, accent, icon: Icon }) {
   return (
     <ButtonBase component={RouterLink} to={to} sx={{ display: 'block', textAlign: 'left', p: 2, borderRadius: '12px',
-      bgcolor: fd.card, border: `1px solid ${fd.borderSoft}`, '&:hover': { borderColor: fd.border } }}>
-      <Typography variant="body2" color="text.secondary">{label}</Typography>
+      bgcolor: fd.card, border: `1px solid ${fd.borderSoft}`, transition: 'border-color 150ms ease-out',
+      '&:hover': { borderColor: fd.border } }}>
+      <Stack direction="row" spacing={0.75} alignItems="center">
+        {Icon && <Icon sx={{ fontSize: 16, color: value ? accent : fd.subtle }} />}
+        <Typography variant="body2" color="text.secondary">{label}</Typography>
+      </Stack>
       <Typography sx={{ fontSize: 28, fontWeight: 600, lineHeight: 1.3, color: value ? accent : fd.fg,
         fontVariantNumeric: 'tabular-nums' }}>{value.toLocaleString()}</Typography>
       <Typography variant="caption" sx={{ color: fd.subtle }}>{sub}</Typography>
@@ -127,10 +131,12 @@ function Targets({ targets }) {
             <TableRow key={t.name} hover sx={{ cursor: 'pointer' }} onClick={() => navigate(`/checks?target=${t.name}`)}>
               <TableCell sx={{ maxWidth: 300 }}>
                 <Stack direction="row" spacing={1} alignItems="center">
-                  <Mono sx={{ fontWeight: 500 }}>{t.name}</Mono>
-                  <Pill name="muted" dot={false}>{`T${t.tier}`}</Pill>
+                  <TargetLabel target={t.name} strong />
+                  <TierBadge tier={t.tier} />
                 </Stack>
-                <Typography variant="caption" color="text.secondary" noWrap component="div">{t.description}</Typography>
+                <Typography variant="caption" color="text.secondary" noWrap component="div" sx={{ pl: 3 }}>
+                  {t.description}
+                </Typography>
               </TableCell>
               <TableCell>
                 {t.last_run ? (
@@ -140,11 +146,11 @@ function Targets({ targets }) {
                   </Stack>
                 ) : <Typography variant="caption" color="text.secondary">No run in 8 days</Typography>}
               </TableCell>
-              <TableCell sx={{ fontSize: 12.5, color: fd.mutedFg }}>{schedule(t)}</TableCell>
+              <TableCell sx={{ fontSize: 12.5, color: fd.mutedFg, maxWidth: 170 }}>{schedule(t)}</TableCell>
               <TableCell>
                 <Stack direction="row" spacing={0.75}>
-                  {t.counts.FAIL > 0 && <Pill name="danger">{`${t.counts.FAIL} FAIL`}</Pill>}
-                  {t.counts.WARN > 0 && <Pill name="warn">{`${t.counts.WARN} WARN`}</Pill>}
+                  {t.counts.FAIL > 0 && <StatusBadge status="FAIL" count={t.counts.FAIL} />}
+                  {t.counts.WARN > 0 && <StatusBadge status="WARN" count={t.counts.WARN} />}
                   {!t.counts.FAIL && !t.counts.WARN && <Typography variant="caption" color="text.secondary">None</Typography>}
                 </Stack>
               </TableCell>
@@ -165,7 +171,7 @@ function ClaudeCard() {
   return (
     <Panel sx={{ p: 2 }}>
       <Stack direction="row" alignItems="center" spacing={1}>
-        <AutoAwesome sx={{ fontSize: 16, color: fd.info }} />
+        <AutoAwesome sx={{ fontSize: 16, color: fd.primary }} />
         <Typography variant="subtitle1" sx={{ flex: 1 }}>Claude</Typography>
         <Button component={RouterLink} to="/claude" size="small" variant="text">Set up</Button>
       </Stack>
@@ -198,9 +204,9 @@ function Rail({ data }) {
             <Tooltip title={dayLabel(s.at)}><Mono sx={{ fontSize: 12.5, color: fd.mutedFg, width: 70, flexShrink: 0 }}>
               {wib(s.at)}
             </Mono></Tooltip>
-            <Typography variant="body2" sx={{ fontFamily: fd.mono, fontSize: 12.5, overflowWrap: 'anywhere' }}>
-              {s.targets.join(', ')}
-            </Typography>
+            <Stack spacing={0.5} sx={{ minWidth: 0 }}>
+              {s.targets.map((name) => <TargetLabel key={name} target={name} />)}
+            </Stack>
           </Stack>
         )) : <Typography variant="body2" color="text.secondary">Nothing scheduled</Typography>}
       </Panel>
@@ -240,13 +246,13 @@ export default function Overview() {
           <SinceLastVisit />
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', lg: 'repeat(4, 1fr)' }, gap: 1.5, mb: 2.5 }}>
             <Kpi label="Failing" value={data.kpis.attention_fail} accent={fd.danger} to="/findings?severity=FAIL"
-              sub={data.kpis.oldest_days ? `oldest open ${data.kpis.oldest_days} d` : 'need attention'} />
+              icon={STATUS.FAIL[1]} sub={data.kpis.oldest_days ? `oldest open ${data.kpis.oldest_days} d` : 'need attention'} />
             <Kpi label="Warnings" value={data.kpis.attention_warn} accent={fd.warnInk} to="/findings?severity=WARN"
-              sub="need attention" />
+              icon={STATUS.WARN[1]} sub="need attention" />
             <Kpi label="New in 24 h" value={data.kpis.new_24h} accent={fd.fg} to="/findings?view=open&sort=newest"
-              sub={`${data.kpis.regressed} regressed`} />
-            <Kpi label="Acknowledged" value={data.kpis.acknowledged} accent={fd.fg} to="/findings?view=acknowledged"
-              sub="known, being worked on" />
+              sub={`${data.kpis.regressed.toLocaleString()} regressed`} />
+            <Kpi label="Acknowledged" value={data.kpis.acknowledged} accent={fd.primary} to="/findings?view=acknowledged"
+              icon={STATES.acknowledged[1]} sub="known, being worked on" />
           </Box>
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1fr 300px' }, gap: 2, alignItems: 'start' }}>
             <Targets targets={data.targets} />

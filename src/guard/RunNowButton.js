@@ -19,7 +19,7 @@ export default function RunNowButton({ target }) {
   };
   return (
     <>
-      <Button size="small" variant="outlined" startIcon={<PlayArrow />} disabled={running}
+      <Button size="small" variant="outlined" startIcon={<PlayArrow />} disabled={running} sx={{ whiteSpace: 'nowrap', flexShrink: 0 }}
         onClick={(e) => { e.stopPropagation(); setConfirm(true); }}>{running ? 'Running…' : 'Run now'}</Button>
       <ConfirmDialog open={confirm} title={`Run ${target} now?`}
         body="Runs every enabled check for this target against production data. It can take a minute."

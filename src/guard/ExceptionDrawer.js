@@ -132,8 +132,8 @@ export default function ExceptionDrawer({ open, initial, onClose }) {
           </Stack>
         </Box>
         {ready && (
-          <Box sx={{ p: 1.5, borderRadius: '8px', bgcolor: tone('info').bg, border: `1px solid ${tone('info').border}` }}>
-            <Typography variant="body2" sx={{ color: fd.info }}>
+          <Box sx={{ p: 1.5, borderRadius: '8px', bgcolor: tone('primary').bg, border: `1px solid ${tone('primary').border}` }}>
+            <Typography variant="body2" sx={{ color: fd.primary }}>
               {preview.isError ? 'Could not preview the effect'
                 : preview.data ? `Hides ${plural(preview.data.count, 'open finding')} now` : 'Checking…'}
             </Typography>

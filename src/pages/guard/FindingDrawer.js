@@ -8,25 +8,26 @@ import { fullTime, wib, dayLabel } from '../../guard/format';
 import SnoozeDialog from '../../guard/SnoozeDialog';
 import useAct, { useBulk } from '../../guard/useAct';
 import {
-  CopyChip, ErrorState, KV, Mono, Pill, RelTime, StateChip, StatusBadge, stateOf, ViaBadge,
+  CopyChip, ErrorState, KV, Mono, Pill, RelTime, ReportedBadge, StateChip, STATES, StatusBadge, stateOf, TargetLabel,
+  ViaBadge,
 } from '../../guard/ui';
 import { guardAPI } from '../../services/api';
 import { fd, tone } from '../../theme';
 import { ACTIONS } from './Activity';
 
-export const LABELS = { real_error: ['Real error', 'danger'], expected: ['Expected', 'success'],
+export const LABELS = { real_error: ['Real error', 'danger'], expected: ['Expected', 'primary', STATES.expected[1]],
   needs_person: ['Needs a person', 'warn'] };
 
 function ClaudeNote({ note }) {
   const act = useAct();
   const review = (label) => act((actor) => guardAPI.reviewNote(note.id, actor, label), { success: 'Label saved' });
-  const [label, t] = LABELS[note.label] || [note.label, 'muted'];
+  const [label, t, icon] = LABELS[note.label] || [note.label, 'muted'];
   return (
-    <Box sx={{ p: 2, borderRadius: '12px', bgcolor: tone('info').bg, border: `1px solid ${tone('info').border}` }}>
+    <Box sx={{ p: 2, borderRadius: '12px', bgcolor: tone('primary').bg, border: `1px solid ${tone('primary').border}` }}>
       <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
-        <AutoAwesome sx={{ fontSize: 16, color: fd.info }} />
+        <AutoAwesome sx={{ fontSize: 16, color: fd.primary }} />
         <Typography variant="subtitle2" sx={{ flex: 1 }}>Claude thinks this is</Typography>
-        <Pill name={t}>{label}</Pill>
+        <Pill name={t} icon={icon}>{label}</Pill>
       </Stack>
       {note.explanation && <Typography variant="body2">{note.explanation}</Typography>}
       {note.evidence && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.75 }}>{note.evidence}</Typography>}
@@ -107,7 +108,7 @@ function Related({ rows, onOpen }) {
           justifyContent: 'flex-start', textAlign: 'left', py: 0.9, borderTop: `1px solid ${fd.borderSoft}`,
           '&:hover': { bgcolor: fd.bg } }}>
           <StatusBadge status={r.severity} />
-          <Mono sx={{ fontSize: 12, color: fd.mutedFg, flexShrink: 0 }}>{`${r.target} / ${r.check_name}`}</Mono>
+          <TargetLabel target={r.target} check={r.check_name} sx={{ flexShrink: 0, color: fd.mutedFg }} />
           <Typography variant="body2" noWrap sx={{ minWidth: 0 }}>{r.message}</Typography>
         </ButtonBase>
       ))}
@@ -132,9 +133,10 @@ export default function FindingDrawer({ fp, onClose, onMarkExpected, onOpen }) {
       <Stack direction="row" alignItems="center" spacing={1} sx={{ px: 3, py: 1.5, borderBottom: `1px solid ${fd.borderSoft}` }}>
         {f && <StatusBadge status={f.severity} />}
         {f && <StateChip finding={f} />}
-        <Mono sx={{ flex: 1, fontSize: 12.5, color: fd.mutedFg, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {f && `${f.target} / ${f.check_name}`}
-        </Mono>
+        <Box sx={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 1 }}>
+          {f && (f.check_name === 'reported' ? <><TargetLabel target={f.target} /><ReportedBadge /></>
+            : <TargetLabel target={f.target} check={f.check_name} />)}
+        </Box>
         <IconButton onClick={onClose}><Close /></IconButton>
       </Stack>
       <Box sx={{ p: 3, overflow: 'auto', flex: 1 }}>

@@ -67,8 +67,9 @@ export const StatusBadge = ({ status, count }) => {
 
 export const stateOf = (f) => (f.state !== 'resolved' && isSnoozed(f) ? 'snoozed' : f.state);
 
-export const StateChip = ({ finding, state = stateOf(finding) }) => {
-  const [label, Icon, color] = STATES[state] || STATES.open;
+export const StateChip = ({ finding, state = stateOf(finding), label: text }) => {
+  const [name, Icon, color] = STATES[state] || STATES.open;
+  const label = text || name;
   return (
     <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, px: 0.8, height: 22,
       borderRadius: '6px', border: `1px solid ${fd.borderSoft}`, bgcolor: fd.card, color: fd.fg, fontSize: 12,

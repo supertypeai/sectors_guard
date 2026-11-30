@@ -101,7 +101,7 @@ function Row({ f, selected, focused, onSelect, onFocus, onOpen, onAck, onSnooze 
       <Tooltip title={f.message} enterDelay={600}>
         <Typography variant="body2" noWrap sx={{ flex: 1, minWidth: 0 }}>{f.message}</Typography>
       </Tooltip>
-      {note && <Tooltip title={`Claude: ${note[0]}`}><span><Pill name={note[1]} sx={{ height: 20, fontSize: 11 }}>{note[0]}</Pill></span></Tooltip>}
+      {note && <Tooltip title={`Claude: ${note[0]}`}><span><Pill name={note[1]} icon={note[2]} sx={{ height: 20, fontSize: 11 }}>{note[0]}</Pill></span></Tooltip>}
       <Box sx={{ width: 120, flexShrink: 0, display: 'flex', justifyContent: 'flex-end' }}><StateChip finding={f} /></Box>
       <RelTime ts={f.first_seen} sx={{ width: 76, textAlign: 'right', fontSize: 12.5, color: fd.mutedFg }} />
       <Stack className="row-actions" direction="row" onClick={(e) => e.stopPropagation()}

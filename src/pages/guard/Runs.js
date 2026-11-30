@@ -9,6 +9,7 @@ import { useManifest } from '../../guard/queries';
 import useUrlParams from '../../guard/useUrlParams';
 import {
   EmptyState, ErrorState, FilterMenu, Mono, NoMatches, PageHeader, Pager, Panel, RelTime, RowsSkeleton, StatusBadge,
+  TargetLabel,
 } from '../../guard/ui';
 import { guardAPI } from '../../services/api';
 import { fd } from '../../theme';
@@ -26,9 +27,9 @@ function Checks({ id }) {
       <TableBody>
         {data.checks.map((c) => (
           <TableRow key={c.check_name}>
-            <TableCell sx={{ pl: 6 }}><Mono>{c.check_name}</Mono></TableCell>
-            <TableCell><StatusBadge status={c.status} /></TableCell>
-            <TableCell sx={{ color: fd.mutedFg }}>{`${c.rows_scanned.toLocaleString()} rows`}</TableCell>
+            <TableCell sx={{ pl: 6, width: 280 }}><Mono>{c.check_name}</Mono></TableCell>
+            <TableCell sx={{ width: 110 }}><StatusBadge status={c.status} /></TableCell>
+            <TableCell sx={{ color: fd.mutedFg, width: 140 }}>{`${c.rows_scanned.toLocaleString()} rows`}</TableCell>
             <TableCell sx={{ color: fd.mutedFg }}>{`${(c.duration_ms / 1000).toFixed(1)} s`}</TableCell>
             <TableCell sx={{ color: fd.danger, maxWidth: 420 }}>{c.error}</TableCell>
           </TableRow>
@@ -82,15 +83,17 @@ export default function Runs() {
                         {open ? <KeyboardArrowDown sx={{ fontSize: 18 }} /> : <KeyboardArrowRight sx={{ fontSize: 18, color: fd.subtle }} />}
                       </TableCell>
                       <TableCell><Mono sx={{ color: fd.mutedFg }}>{`#${r.id}`}</Mono></TableCell>
-                      <TableCell><Mono>{r.target}</Mono></TableCell>
+                      <TableCell><TargetLabel target={r.target} /></TableCell>
                       <TableCell><StatusBadge status={r.status} /></TableCell>
                       <TableCell>
                         <RelTime ts={r.started_at} />
                         <Typography component="span" variant="caption" sx={{ color: fd.subtle, ml: 1 }}>{wib(r.started_at)}</Typography>
                       </TableCell>
                       <TableCell sx={{ color: fd.mutedFg }}>{durationMs(r.started_at, r.finished_at) || 'running'}</TableCell>
-                      <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>{r.rows_scanned.toLocaleString()}</TableCell>
-                      <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>{r.findings.toLocaleString()}</TableCell>
+                      <TableCell align="right" sx={{ color: fd.mutedFg }}>{r.rows_scanned.toLocaleString()}</TableCell>
+                      <TableCell align="right" sx={{ fontWeight: r.findings ? 600 : 400, color: r.findings ? fd.fg : fd.subtle }}>
+                        {r.findings.toLocaleString()}
+                      </TableCell>
                       <TableCell sx={{ maxWidth: 260 }}>
                         {r.error && (
                           <Tooltip title={r.error}>

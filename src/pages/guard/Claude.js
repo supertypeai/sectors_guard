@@ -187,8 +187,8 @@ export default function Claude() {
       <PageHeader title="Claude (MCP)"
         subtitle="Triage, investigate and report from Claude Code. Agents and people share one queue and one history." />
       <Stack direction="row" spacing={1.25} alignItems="center" sx={{ p: 1.5, mb: 2.5, borderRadius: '12px',
-        bgcolor: tone('info').bg, border: `1px solid ${tone('info').border}` }}>
-        <AutoAwesome sx={{ fontSize: 18, color: fd.info }} />
+        bgcolor: tone('primary').bg, border: `1px solid ${tone('primary').border}` }}>
+        <AutoAwesome sx={{ fontSize: 18, color: fd.primary }} />
         <Typography variant="body2">
           Each session starts with <Mono>whats_changed</Mono>, which picks up exactly where the last person or agent stopped.
           Comments and handoffs stay on the findings, so the next one has the context.
