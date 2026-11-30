@@ -1,5 +1,5 @@
 import {
-  ChatBubbleOutline, CheckCircleOutline, DeleteOutline, Download, EventRepeat, KeyboardArrowDown, Label, PlayArrow,
+  Cable, ChatBubbleOutline, CheckCircleOutline, DeleteOutline, Download, EventRepeat, KeyboardArrowDown, Label, PlayArrow,
   Replay, ReportGmailerrorred, ShieldOutlined, SnoozeOutlined, Tune, Undo, Visibility,
 } from '@mui/icons-material';
 import {
@@ -28,6 +28,7 @@ export const ACTIONS = {
   run: ['Ran checks', PlayArrow], exception_add: ['Added an exception', ShieldOutlined],
   exception_delete: ['Deleted an exception', DeleteOutline], undo: ['Undid', Undo],
   comment: ['Commented', ChatBubbleOutline], report: ['Reported an issue', ReportGmailerrorred],
+  integration: ['Changed an integration', Cable],
 };
 
 const PRESETS = [['', 'All time'], ['today', 'Today'], ['7', 'Last 7 days'], ['30', 'Last 30 days']];

@@ -155,8 +155,6 @@ export const validationAPI = {
       return response;
     });
   },
-  getTableConfig: (tableName) => api.get(`/validation/config/${tableName}`),
-  saveTableConfig: (tableName, payload) => api.post(`/validation/config/${tableName}`, payload),
   runSingleRPCValidation: (functionName) => api.post(`/validation/run/rpc-functions/${functionName}`),
   runAllRPCValidation: () => api.post('/validation/run/rpc-functions'),
 };
@@ -186,6 +184,13 @@ export const guardAPI = {
   inbox: (params) => data(api.get('/guard/inbox', { params })),
   changes: (params) => data(api.get('/guard/changes', { params })),
   mcpInfo: () => data(api.get('/guard/mcp')),
+  integrations: () => data(api.get('/guard/integrations')),
+  saveIntegration: (name, body) => data(api.put(`/guard/integrations/${name}`, body)),
+  testIntegration: (name, actor) => data(api.post(`/guard/integrations/${name}/test`, { actor })),
+  deliveries: (params) => data(api.get('/guard/integrations/deliveries', { params })),
+  retryDelivery: (id, actor) => data(api.post(`/guard/integrations/deliveries/${id}/retry`, { actor })),
+  saveTableRecipients: (table, actor, recipients) => data(api.put(`/guard/integrations/email/tables/${table}`,
+    { actor, recipients })),
 };
 
 // Sheet monitoring API

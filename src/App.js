@@ -17,10 +17,10 @@ import Checks from './pages/guard/Checks';
 import Claude from './pages/guard/Claude';
 import Exceptions from './pages/guard/Exceptions';
 import Findings from './pages/guard/Findings';
+import Integrations from './pages/guard/Integrations';
 import Overview from './pages/guard/Overview';
 import Runs from './pages/guard/Runs';
 import RPCValidation from './pages/RPCValidation';
-import TableConfiguration from './pages/TableConfiguration';
 import ValidationResults from './pages/ValidationResults';
 import Visualization from './pages/Visualization';
 import Workflows from './pages/Workflows';
@@ -30,7 +30,7 @@ import { fd } from './theme';
 const ROUTES = [
   ['/overview', Overview], ['/findings', Findings], ['/checks', Checks], ['/runs', Runs],
   ['/exceptions', Exceptions], ['/activity', Activity], ['/claude', Claude], ['/dashboard', Dashboard],
-  ['/validation-results', ValidationResults], ['/table-configuration', TableConfiguration],
+  ['/integrations', Integrations], ['/validation-results', ValidationResults],
   ['/visualization', Visualization], ['/workflows', Workflows], ['/rpc-validation', RPCValidation],
 ];
 
@@ -75,6 +75,7 @@ export default function App() {
             <Route path="/" element={<Navigate to="/overview" replace />} />
             <Route path="/guard" element={<Navigate to="/findings" replace />} />
             <Route path="/inbox" element={<InboxRedirect />} />
+            <Route path="/table-configuration" element={<Navigate to="/integrations" replace />} />
             {ROUTES.map(([path, Page]) => <Route key={path} path={path} element={<Page />} />)}
             <Route path="*" element={<Navigate to="/overview" replace />} />
           </Routes>

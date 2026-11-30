@@ -1,5 +1,5 @@
 import {
-  AccountTree, Analytics, Assessment, BarChart, Email, FlagOutlined, Functions, Logout, Search, ShieldOutlined,
+  AccountTree, Analytics, Assessment, BarChart, FlagOutlined, Functions, Logout, Search, ShieldOutlined,
 } from '@mui/icons-material';
 import { Avatar, Box, ButtonBase, Stack, Tooltip, Typography } from '@mui/material';
 import { NavLink, useNavigate } from 'react-router-dom';
@@ -79,13 +79,13 @@ export default function Sidebar() {
       <Box sx={{ flex: 1, overflow: 'auto', mt: 0.5 }}>
         <Heading>Monitor</Heading>
         <Stack spacing={0.25}>
-          {PAGES.map((p) => <Item key={p.path} {...p} badges={badges[p.path]} />)}
+          {PAGES.filter((p) => !p.setup).map((p) => <Item key={p.path} {...p} badges={badges[p.path]} />)}
         </Stack>
         <Heading>Legacy validators</Heading>
         <Stack spacing={0.25}>{LEGACY.map((p) => <Item key={p.path} {...p} />)}</Stack>
       </Box>
       <Stack spacing={0.25} sx={{ pt: 1, borderTop: `1px solid ${fd.borderSoft}` }}>
-        <Item path="/table-configuration" label="Email recipients" icon={Email} />
+        {PAGES.filter((p) => p.setup).map((p) => <Item key={p.path} {...p} />)}
         <Tooltip title="Change your name" placement="right">
           <ButtonBase onClick={() => changeActor().catch(() => {})} sx={{ ...itemSx, height: 48 }}>
             <Avatar sx={{ width: 26, height: 26, fontSize: 12, bgcolor: fd.accent, color: fd.primary, fontWeight: 700 }}>
