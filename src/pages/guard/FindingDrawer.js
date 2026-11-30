@@ -18,9 +18,9 @@ import { ACTIONS } from './Activity';
 export const LABELS = { real_error: ['Real error', 'danger'], expected: ['Expected', 'primary', STATES.expected[1]],
   needs_person: ['Needs a person', 'warn'] };
 
-function ClaudeNote({ note }) {
+function ClaudeNote({ fp, note }) {
   const act = useAct();
-  const review = (label) => act((actor) => guardAPI.reviewNote(note.id, actor, label), { success: 'Label saved' });
+  const review = (label) => act((actor) => guardAPI.reviewNote(fp, actor, label), { success: 'Label saved' });
   const [label, t, icon] = LABELS[note.label] || [note.label, 'muted'];
   return (
     <Box sx={{ p: 2, borderRadius: '12px', bgcolor: tone('primary').bg, border: `1px solid ${tone('primary').border}` }}>
@@ -48,15 +48,11 @@ function ClaudeNote({ note }) {
   );
 }
 
-function History({ seen, events }) {
-  const items = useMemo(() => [
-    ...events.map((e) => ({ at: e.at, key: `e${e.id}`, event: e,
-      title: `${e.actor} · ${(ACTIONS[e.action] || [e.action])[0].toLowerCase()}`,
-      body: e.action === 'comment' ? e.detail?.text : e.action === 'report' ? [e.summary, e.detail?.details].filter(Boolean).join('\n')
-        : e.summary })),
-    ...seen.filter((s) => s.guard_run).map((s) => ({ at: s.guard_run.started_at, key: `r${s.run_id}`,
-      title: `Seen in run #${s.run_id}`, status: s.guard_run.status })),
-  ].sort((a, b) => new Date(b.at) - new Date(a.at)), [seen, events]);
+function History({ events }) {
+  const items = useMemo(() => events.map((e) => ({ at: e.at, key: `e${e.id}`, event: e,
+    title: `${e.actor} · ${(ACTIONS[e.action] || [e.action])[0].toLowerCase()}`,
+    body: e.action === 'comment' ? e.detail?.text : e.action === 'report' ? [e.summary, e.detail?.details].filter(Boolean).join('\n')
+      : e.summary })), [events]);
   if (!items.length) return <Typography variant="body2" color="text.secondary">No history yet</Typography>;
   return items.map((i) => (
     <Stack key={i.key} direction="row" spacing={1.5} sx={{ py: 0.9, borderTop: `1px solid ${fd.borderSoft}` }}>
@@ -67,7 +63,6 @@ function History({ seen, events }) {
       <Box sx={{ minWidth: 0 }}>
         <Stack direction="row" spacing={1} alignItems="center">
           <Typography variant="body2" sx={{ fontWeight: 500 }}>{i.title}</Typography>
-          {i.status && <StatusBadge status={i.status} />}
           <ViaBadge event={i.event} />
         </Stack>
         {i.body && <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: 'pre-wrap' }}>{i.body}</Typography>}
@@ -166,7 +161,7 @@ export default function FindingDrawer({ fp, onClose, onMarkExpected, onOpen }) {
                 {onMarkExpected && <Button variant="text" size="small" onClick={() => onMarkExpected(f)}>Mark expected…</Button>}
               </Stack>
             </Box>
-            {data.notes[0] && <ClaudeNote note={data.notes[0]} />}
+            {f.review && <ClaudeNote fp={f.fingerprint} note={f.review} />}
             <Box>
               <Typography variant="overline" color="text.secondary">Details</Typography>
               <Divider sx={{ mb: 1.5 }} />
@@ -175,6 +170,7 @@ export default function FindingDrawer({ fp, onClose, onMarkExpected, onOpen }) {
                 f.period && ['Period', <Mono key="p">{f.period}</Mono>],
                 ['First seen', <span key="fs">{fullTime(f.first_seen)} · <RelTime ts={f.first_seen} /></span>],
                 ['Last seen', <span key="ls">{fullTime(f.last_seen)} · <RelTime ts={f.last_seen} /></span>],
+                f.check_name !== REPORTED && ['Seen in', `${f.seen_count} ${f.seen_count === 1 ? 'run' : 'runs'}`],
                 f.ack_by && ['Handled by', `${f.ack_by} · ${fullTime(f.ack_at)}${f.ack_note ? ` · ${f.ack_note}` : ''}`],
                 s === 'snoozed' && ['Snoozed until', `${fullTime(f.muted_until)} · ${f.snooze_reason || ''}`],
                 f.resolved_at && ['Resolved', fullTime(f.resolved_at)],
@@ -185,7 +181,7 @@ export default function FindingDrawer({ fp, onClose, onMarkExpected, onOpen }) {
             <Box>
               <Typography variant="overline" color="text.secondary">History and comments</Typography>
               <CommentBox finding={f} />
-              <History seen={data.seen} events={data.events} />
+              <History events={data.events} />
             </Box>
           </Stack>
         )}

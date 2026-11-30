@@ -85,7 +85,7 @@ function SavedViews() {
 }
 
 function Row({ f, selected, focused, onSelect, onFocus, onOpen, onAck, onSnooze }) {
-  const note = f.note && (LABELS[f.note.label] || [f.note.label, 'muted']);
+  const note = f.review && (LABELS[f.review.label] || [f.review.label, 'muted']);
   return (
     <Stack id={`row-${f.fingerprint}`} direction="row" alignItems="center" spacing={1.5} onClick={() => { onFocus(); onOpen(); }}
       sx={{ height: 44, px: 1.5, borderTop: `1px solid ${fd.borderSoft}`, cursor: 'pointer', position: 'relative',

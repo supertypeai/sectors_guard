@@ -355,11 +355,6 @@ function Deliveries({ labels, eventLabels }) {
         {chips('status', [['', 'Any status'], ['failed', 'Failed'], ['held', 'Held'], ['pending', 'Retrying'], ['sent', 'Sent']])}
       </Stack>
       {error && <ErrorState error={error} onRetry={refetch} what="deliveries" />}
-      {data && !data.available && (
-        <Typography variant="body2" sx={{ color: fd.warnInk, mb: 1 }}>
-          The delivery log needs the 2026-11-30 delivery migration on this database.
-        </Typography>
-      )}
       <Panel>
         {isLoading ? <RowsSkeleton rows={5} /> : !rows.length ? (
           <EmptyState tone="muted" icon={<SendOutlined fontSize="small" />} title="Nothing sent yet"

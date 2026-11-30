@@ -1,5 +1,5 @@
 import {
-  Cable, ChatBubbleOutline, CheckCircleOutline, DeleteOutline, Download, EventRepeat, KeyboardArrowDown, Label, PlayArrow,
+  AutoAwesome, Cable, ChatBubbleOutline, CheckCircleOutline, DeleteOutline, Download, EventRepeat, KeyboardArrowDown, Label, PlayArrow,
   Replay, ReportGmailerrorred, ShieldOutlined, SnoozeOutlined, Tune, Undo, Visibility,
 } from '@mui/icons-material';
 import {
@@ -24,7 +24,7 @@ const SOURCES = [{ value: 'mcp', label: 'Claude (MCP)' }, { value: 'ui', label: 
 
 export const ACTIONS = {
   ack: ['Acknowledged', Visibility], snooze: ['Snoozed', SnoozeOutlined], resolve: ['Resolved', CheckCircleOutline],
-  reopen: ['Reopened', Replay], label: ['Labelled', Label], setting: ['Changed a setting', Tune],
+  reopen: ['Reopened', Replay], label: ['Labelled', Label], review: ['Reviewed', AutoAwesome], setting: ['Changed a setting', Tune],
   run: ['Ran checks', PlayArrow], exception_add: ['Added an exception', ShieldOutlined],
   exception_delete: ['Deleted an exception', DeleteOutline], undo: ['Undid', Undo],
   comment: ['Commented', ChatBubbleOutline], report: ['Reported an issue', ReportGmailerrorred],
