@@ -27,7 +27,7 @@ const itemSx = {
   '&.active svg': { color: fd.primary },
 };
 
-function Item({ path, label, icon: Icon, badges = [] }) {
+function Item({ page: { path, label, icon: Icon }, badges = [] }) {
   const guarded = (e) => {
     const s = useGuardStore.getState();
     if (!s.leaveGuard) return;
@@ -79,13 +79,13 @@ export default function Sidebar() {
       <Box sx={{ flex: 1, overflow: 'auto', mt: 0.5 }}>
         <Heading>Monitor</Heading>
         <Stack spacing={0.25}>
-          {PAGES.filter((p) => !p.setup).map((p) => <Item key={p.path} {...p} badges={badges[p.path]} />)}
+          {PAGES.filter((p) => !p.setup).map((p) => <Item key={p.path} page={p} badges={badges[p.path]} />)}
         </Stack>
         <Heading>Legacy validators</Heading>
-        <Stack spacing={0.25}>{LEGACY.map((p) => <Item key={p.path} {...p} />)}</Stack>
+        <Stack spacing={0.25}>{LEGACY.map((p) => <Item key={p.path} page={p} />)}</Stack>
       </Box>
       <Stack spacing={0.25} sx={{ pt: 1, borderTop: `1px solid ${fd.borderSoft}` }}>
-        {PAGES.filter((p) => p.setup).map((p) => <Item key={p.path} {...p} />)}
+        {PAGES.filter((p) => p.setup).map((p) => <Item key={p.path} page={p} />)}
         <Tooltip title="Change your name" placement="right">
           <ButtonBase onClick={() => changeActor().catch(() => {})} sx={{ ...itemSx, height: 48 }}>
             <Avatar sx={{ width: 26, height: 26, fontSize: 12, bgcolor: fd.accent, color: fd.primary, fontWeight: 700 }}>

@@ -125,9 +125,9 @@ export function TargetLabel({ target, check, strong, sx }) {
   );
 }
 
-export const Mono = ({ children, sx }) => (
-  <Box component="span" sx={{ fontFamily: fd.mono, fontSize: '0.95em', ...sx }}>{children}</Box>
-);
+export const Mono = forwardRef(({ sx, ...rest }, ref) => (
+  <Box ref={ref} component="span" sx={{ fontFamily: fd.mono, fontSize: '0.95em', ...sx }} {...rest} />
+));
 
 export const Kbd = ({ children }) => (
   <Box component="kbd" sx={{ px: 0.6, py: 0.1, border: `1px solid ${fd.border}`, borderRadius: '4px', bgcolor: fd.bg,
