@@ -3,7 +3,8 @@ import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-
 import { Toaster } from 'sonner';
 import Sidebar from './components/Sidebar';
 import ActorDialog from './guard/ActorDialog';
-import CommandPalette, { GO, REPORTED_PATH } from './guard/CommandPalette';
+import CommandPalette, { GO } from './guard/CommandPalette';
+import { REPORTED_PATH } from './guard/format';
 import ReportDialog from './guard/ReportDialog';
 import { useGuardStore } from './guard/store';
 import { ConfirmDialog } from './guard/ui';

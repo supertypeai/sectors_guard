@@ -1,6 +1,6 @@
 import { KeyboardArrowDown, KeyboardArrowRight } from '@mui/icons-material';
 import {
-  Box, Collapse, Stack, Table, TableBody, TableCell, TableHead, TableRow, Tooltip, Typography,
+  Box, Stack, Table, TableBody, TableCell, TableHead, TableRow, Tooltip, Typography,
 } from '@mui/material';
 import { Fragment } from 'react';
 import { useQuery } from 'react-query';
@@ -17,26 +17,29 @@ import { fd } from '../../theme';
 const DEFAULTS = { target: [], status: [], limit: 50, offset: 0, open: '' };
 const STATUSES = ['FAIL', 'WARN', 'ERROR', 'PASS'];
 
+const COLS = 9;
+const nested = { bgcolor: fd.bg };
+
 function Checks({ id }) {
   const { data, isLoading, error } = useQuery(['guard', 'run', id], () => guardAPI.run(id));
-  if (isLoading) return <RowsSkeleton rows={3} cols={[140, 60, 60, 60]} />;
-  if (error) return <ErrorState error={error} what="check results" />;
-  if (!data.checks.length) return <Typography variant="body2" color="text.secondary" sx={{ p: 2 }}>No check results stored for this run.</Typography>;
-  return (
-    <Table size="small">
-      <TableBody>
-        {data.checks.map((c) => (
-          <TableRow key={c.check_name}>
-            <TableCell sx={{ pl: 6, width: 280 }}><Mono>{c.check_name}</Mono></TableCell>
-            <TableCell sx={{ width: 110 }}><StatusBadge status={c.status} /></TableCell>
-            <TableCell sx={{ color: fd.mutedFg, width: 140 }}>{`${c.rows_scanned.toLocaleString()} rows`}</TableCell>
-            <TableCell sx={{ color: fd.mutedFg }}>{`${(c.duration_ms / 1000).toFixed(1)} s`}</TableCell>
-            <TableCell sx={{ color: fd.danger, maxWidth: 420 }}>{c.error}</TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
-  );
+  const whole = (child) => <TableRow sx={nested}><TableCell colSpan={COLS} sx={{ p: 0 }}>{child}</TableCell></TableRow>;
+  if (isLoading) return whole(<RowsSkeleton rows={3} cols={[140, 60, 60, 60]} />);
+  if (error) return whole(<Box sx={{ p: 1.5 }}><ErrorState error={error} what="check results" /></Box>);
+  if (!data.checks.length) {
+    return whole(<Typography variant="body2" color="text.secondary" sx={{ p: 2, pl: 6 }}>No check results stored for this run.</Typography>);
+  }
+  return data.checks.map((c) => (
+    <TableRow key={c.check_name} sx={nested}>
+      <TableCell />
+      <TableCell colSpan={2} sx={{ pl: 3 }}><Mono sx={{ fontSize: 12.5 }}>{c.check_name}</Mono></TableCell>
+      <TableCell><StatusBadge status={c.status} /></TableCell>
+      <TableCell />
+      <TableCell sx={{ color: fd.mutedFg }}>{`${(c.duration_ms / 1000).toFixed(1)} s`}</TableCell>
+      <TableCell align="right" sx={{ color: fd.mutedFg }}>{c.rows_scanned.toLocaleString()}</TableCell>
+      <TableCell />
+      <TableCell sx={{ color: fd.danger, maxWidth: 260 }}>{c.error}</TableCell>
+    </TableRow>
+  ));
 }
 
 export default function Runs() {
@@ -77,8 +80,7 @@ export default function Runs() {
                 const open = p.open === String(r.id);
                 return (
                   <Fragment key={r.id}>
-                    <TableRow hover sx={{ cursor: 'pointer', '& > td': open ? { borderBottom: 'none' } : undefined }}
-                      onClick={() => set({ open: open ? '' : r.id }, { replace: true })}>
+                    <TableRow hover sx={{ cursor: 'pointer' }} onClick={() => set({ open: open ? '' : r.id }, { replace: true })}>
                       <TableCell sx={{ pr: 0 }}>
                         {open ? <KeyboardArrowDown sx={{ fontSize: 18 }} /> : <KeyboardArrowRight sx={{ fontSize: 18, color: fd.subtle }} />}
                       </TableCell>
@@ -102,13 +104,7 @@ export default function Runs() {
                         )}
                       </TableCell>
                     </TableRow>
-                    <TableRow>
-                      <TableCell colSpan={9} sx={{ p: 0, borderBottom: open ? undefined : 'none' }}>
-                        <Collapse in={open} unmountOnExit>
-                          <Box sx={{ bgcolor: fd.bg }}><Checks id={r.id} /></Box>
-                        </Collapse>
-                      </TableCell>
-                    </TableRow>
+                    {open && <Checks id={r.id} />}
                   </Fragment>
                 );
               })}

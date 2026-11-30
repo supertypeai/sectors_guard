@@ -76,7 +76,7 @@ function CheckCard({ target, check, settings, reads, draft, errors, onChange: em
           <ToggleButtonGroup size="small" exclusive value={val('severity')}
             onChange={(_, v) => v && onChange(target, check, 'severity', v)}>
             {settings.severity.choices.map((s) => {
-              const t = tone(STATUS[s][0]);
+              const t = tone((STATUS[s] || STATUS.NO_DATA)[0]);
               return (
                 <ToggleButton key={s} value={s} sx={{ px: 1.25, fontSize: 11.5, fontWeight: 700,
                   '&.Mui-selected, &.Mui-selected:hover': { color: t.fg, bgcolor: t.bg } }}>{s}</ToggleButton>
@@ -212,7 +212,8 @@ export default function Checks() {
       {manifest.isLoading && <Skeleton variant="rounded" height={400} />}
       {manifest.data && (
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '260px 1fr' }, gap: 2.5, alignItems: 'start' }}>
-          <Box sx={{ position: { md: 'sticky' }, top: 16 }}>
+          <Box sx={{ position: { md: 'sticky' }, top: 16, maxHeight: { md: 'calc(100vh - 32px)' }, overflowY: 'auto',
+            pr: 0.5, pb: 2 }}>
             {groups.map(([g, label, list]) => (
               <Box key={g} sx={{ mb: 1.5 }}>
                 <Stack direction="row" spacing={0.75} alignItems="center" sx={{ px: 1.25, mb: 0.25 }}>

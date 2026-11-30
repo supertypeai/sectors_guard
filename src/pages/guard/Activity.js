@@ -9,7 +9,7 @@ import { Fragment, useState } from 'react';
 import { useQuery } from 'react-query';
 import { Link as RouterLink } from 'react-router-dom';
 import { toast } from 'sonner';
-import { dayKey, dayLabel, errorText, wib } from '../../guard/format';
+import { dayKey, dayLabel, errorText, findingPath, wib } from '../../guard/format';
 import { useManifest, useSearchText } from '../../guard/queries';
 import useUrlParams from '../../guard/useUrlParams';
 import {
@@ -57,7 +57,7 @@ function Detail({ e }) {
         fps.length > 0 && [`${fps.length} finding${fps.length > 1 ? 's' : ''}`, (
           <Stack key="f" direction="row" flexWrap="wrap" gap={1}>
             {fps.slice(0, 30).map((fp) => (
-              <Link key={fp} component={RouterLink} to={`/findings?fp=${fp}`} sx={{ fontFamily: fd.mono, fontSize: 12.5 }}>
+              <Link key={fp} component={RouterLink} to={findingPath(fp, e.check_name)} sx={{ fontFamily: fd.mono, fontSize: 12.5 }}>
                 {fp.slice(0, 10)}
               </Link>
             ))}

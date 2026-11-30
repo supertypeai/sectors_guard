@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { useQuery } from 'react-query';
 import { guardAPI } from '../services/api';
 import { fd } from '../theme';
-import { keyLabel } from './format';
+import { findingPath, keyLabel, REPORTED, REPORTED_PATH } from './format';
 import { useDebounced, useManifest } from './queries';
 import { useGuardStore } from './store';
 import { GroupIcon, Kbd, ReportedBadge, StatusBadge } from './ui';
@@ -24,7 +24,6 @@ export const PAGES = [
   { path: '/claude', label: 'Claude (MCP)', key: 'm', icon: AutoAwesome },
 ];
 
-export const REPORTED_PATH = '/findings?source=reported';
 export const GO = [...PAGES.slice(0, 2), { path: REPORTED_PATH, label: 'Reported issues', key: 'i', icon: FlagOutlined },
   ...PAGES.slice(2)];
 
@@ -76,8 +75,7 @@ export default function CommandPalette() {
             <Command.Group heading="Findings">
               {found.data.findings.map((f) => (
                 <Command.Item key={f.fingerprint} value={`${f.fingerprint} ${f.message} ${search}`}
-                  onSelect={() => go(f.check_name === 'reported' ? `${REPORTED_PATH}&box=all&fp=${f.fingerprint}`
-                    : `/findings?view=open&fp=${f.fingerprint}`)}>
+                  onSelect={() => go(findingPath(f.fingerprint, f.check_name))}>
                   <StatusBadge status={f.severity} />
                   <Box sx={{ minWidth: 0, flex: 1 }}>
                     <Typography variant="body2" noWrap>{f.message}</Typography>
@@ -85,7 +83,7 @@ export default function CommandPalette() {
                       {`${f.target} / ${f.check_name} · ${keyLabel(f)}`}
                     </Typography>
                   </Box>
-                  {f.check_name === 'reported' && <ReportedBadge />}
+                  {f.check_name === REPORTED && <ReportedBadge />}
                 </Command.Item>
               ))}
             </Command.Group>

@@ -5,6 +5,7 @@ import {
 import { useState } from 'react';
 import { useQuery } from 'react-query';
 import { Link as RouterLink } from 'react-router-dom';
+import { findingPath } from '../../guard/format';
 import { ACTIONS } from './Activity';
 import { ErrorState, Mono, PageHeader, Panel, RelTime } from '../../guard/ui';
 import { getAuthToken, guardAPI, MCP_URL } from '../../services/api';
@@ -171,7 +172,7 @@ function Recent() {
           <Typography variant="caption" sx={{ color: fd.subtle }}>
             {`for ${e.actor} · `}<RelTime ts={e.at} />
             {e.fingerprints?.length === 1 && (
-              <>{' · '}<Link component={RouterLink} to={`/findings?view=open&fp=${e.fingerprints[0]}`}>open finding</Link></>
+              <>{' · '}<Link component={RouterLink} to={findingPath(e.fingerprints[0], e.check_name)}>open finding</Link></>
             )}
           </Typography>
         </Box>

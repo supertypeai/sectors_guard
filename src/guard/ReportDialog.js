@@ -5,7 +5,7 @@ import {
 import { useEffect, useState } from 'react';
 import { guardAPI } from '../services/api';
 import { fd } from '../theme';
-import { REPORTED_PATH } from './CommandPalette';
+import { findingPath, REPORTED } from './format';
 import { useManifest } from './queries';
 import { useGuardStore } from './store';
 import useAct from './useAct';
@@ -36,7 +36,7 @@ export default function ReportDialog() {
     setSaving(false);
     if (out) {
       close();
-      go(`${REPORTED_PATH}&box=all&fp=${out.fingerprint}`);
+      go(findingPath(out.fingerprint, REPORTED));
     }
   };
 

@@ -129,7 +129,7 @@ function Targets({ targets }) {
         <TableBody>
           {targets.map((t) => (
             <TableRow key={t.name} hover sx={{ cursor: 'pointer' }} onClick={() => navigate(`/checks?target=${t.name}`)}>
-              <TableCell sx={{ maxWidth: 300 }}>
+              <TableCell sx={{ maxWidth: 340 }}>
                 <Stack direction="row" spacing={1} alignItems="center">
                   <TargetLabel target={t.name} strong />
                   <TierBadge tier={t.tier} />
@@ -146,7 +146,7 @@ function Targets({ targets }) {
                   </Stack>
                 ) : <Typography variant="caption" color="text.secondary">No run in 8 days</Typography>}
               </TableCell>
-              <TableCell sx={{ fontSize: 12.5, color: fd.mutedFg, maxWidth: 170 }}>{schedule(t)}</TableCell>
+              <TableCell sx={{ fontSize: 12.5, color: fd.mutedFg }}>{schedule(t)}</TableCell>
               <TableCell>
                 <Stack direction="row" spacing={0.75}>
                   {t.counts.FAIL > 0 && <StatusBadge status="FAIL" count={t.counts.FAIL} />}

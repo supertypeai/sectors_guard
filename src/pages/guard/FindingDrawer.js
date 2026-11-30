@@ -4,7 +4,7 @@ import {
 } from '@mui/material';
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from 'react-query';
-import { fullTime, wib, dayLabel } from '../../guard/format';
+import { fullTime, wib, dayLabel, REPORTED } from '../../guard/format';
 import SnoozeDialog from '../../guard/SnoozeDialog';
 import useAct, { useBulk } from '../../guard/useAct';
 import {
@@ -134,7 +134,7 @@ export default function FindingDrawer({ fp, onClose, onMarkExpected, onOpen }) {
         {f && <StatusBadge status={f.severity} />}
         {f && <StateChip finding={f} />}
         <Box sx={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 1 }}>
-          {f && (f.check_name === 'reported' ? <><TargetLabel target={f.target} /><ReportedBadge /></>
+          {f && (f.check_name === REPORTED ? <><TargetLabel target={f.target} /><ReportedBadge /></>
             : <TargetLabel target={f.target} check={f.check_name} />)}
         </Box>
         <IconButton onClick={onClose}><Close /></IconButton>

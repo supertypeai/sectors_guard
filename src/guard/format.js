@@ -50,4 +50,9 @@ export const durationMs = (a, b) => {
   return s < 60 ? `${s.toFixed(1)} s` : `${Math.round(s / 60)} min`;
 };
 
-export const isSnoozed = (f, now = Date.now()) => !!f.muted_until && new Date(f.muted_until).getTime() > now;
+export const REPORTED = 'reported';
+export const REPORTED_PATH = '/findings?source=reported';
+export const findingPath = (fp, check) => (check === REPORTED ? `${REPORTED_PATH}&box=all&fp=${fp}`
+  : `/findings?view=open&fp=${fp}`);
+
+export const isSnoozed =(f, now = Date.now()) => !!f.muted_until && new Date(f.muted_until).getTime() > now;

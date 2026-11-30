@@ -29,14 +29,15 @@ export const STATES = {
 
 export const GROUPS = {
   prices: ['Prices', ShowChart, ['tier1_prices', 'sgx_prices', 'idx_trading', 'filings']],
-  completeness: ['Completeness', FactCheckOutlined, ['dividends', 'monthly_loads', 'reporting_cadence']],
-  stock_page: ['Stock page', DashboardOutlined, ['stock_page', 'company_text']],
+  completeness: ['Completeness', FactCheckOutlined,
+    ['dividends', 'sgx_dividends', 'monthly_loads', 'sgx_loads', 'reporting_cadence']],
+  stock_page: ['Stock page', DashboardOutlined, ['stock_page', 'sgx_stock_page', 'company_text']],
   financials: ['Financials', AccountBalanceOutlined,
     ['financials_annual', 'financials_quarterly', 'financial_sources', 'website_financials']],
   pipeline: ['Pipeline', HubOutlined, ['pipeline_health', 'derived_freshness']],
 };
 const OTHER = ['Other', CategoryOutlined, []];
-const GENERAL = ['General report', FlagOutlined, []];
+const GENERAL = ['General', CategoryOutlined, []];
 const GROUP_OF = Object.fromEntries(Object.entries(GROUPS).flatMap(([g, [, , ts]]) => ts.map((t) => [t, g])));
 export const groupOf = (target) => GROUP_OF[target] || 'other';
 const groupMeta = (target) => (target === 'general' ? GENERAL : GROUPS[groupOf(target)] || OTHER);

@@ -10,7 +10,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from 'react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
 import ExceptionDrawer from '../../guard/ExceptionDrawer';
-import { keyLabel, plural } from '../../guard/format';
+import { keyLabel, plural, REPORTED, REPORTED_PATH } from '../../guard/format';
 import { useOverview, useSearchText } from '../../guard/queries';
 import SnoozeDialog from '../../guard/SnoozeDialog';
 import { useGuardStore } from '../../guard/store';
@@ -194,6 +194,20 @@ function BulkBar({ selected, onClear, bulk, onSnooze, onExpected }) {
   );
 }
 
+const EMPTY = {
+  attention: [null, 'Nothing needs attention', 'Every open finding is acknowledged or snoozed.'],
+  open: ['resolved', 'No open findings', 'The checks found nothing that is still open.'],
+  acknowledged: ['acknowledged', 'Nothing acknowledged', 'Acknowledge a finding to show the team someone is on it.'],
+  snoozed: ['snoozed', 'Nothing snoozed', 'Snoozed findings come back here until the snooze ends.'],
+  resolved: ['resolved', 'Nothing resolved in 7 days', 'Resolved findings stay here for a week.'],
+};
+
+function ViewEmpty({ view }) {
+  const [state, title, body] = EMPTY[view] || EMPTY.open;
+  const Icon = state && STATES[state][1];
+  return <EmptyState tone={view === 'attention' ? 'success' : 'muted'} icon={Icon && <Icon fontSize="small" />} title={title} body={body} />;
+}
+
 const commonKey = (list) => {
   const [first, ...rest] = list;
   return Object.fromEntries(Object.entries(first?.key || {})
@@ -324,8 +338,7 @@ function CheckFindings() {
       {data && !data.groups.length && (
         <Panel>
           {filtered ? <NoMatches onClear={clear} what="findings" />
-            : p.view === 'attention' ? <EmptyState title="Nothing needs attention" body="Every open finding is acknowledged or snoozed." />
-              : <EmptyState tone="muted" title="No findings here" />}
+            : <ViewEmpty view={p.view} />}
         </Panel>
       )}
       {data?.groups.map((g, i) => {
@@ -410,8 +423,8 @@ export default function Findings() {
             onClick={() => setReporting({ target: p.target.length === 1 ? p.target[0] : 'general' })}>Report issue</Button>
         )} />
       <SourceSwitch value={source} counts={counts}
-        onChange={(s) => s !== source && navigate(s === 'reported' ? '/findings?source=reported' : '/findings')} />
-      {source === 'reported' ? <Reported /> : <CheckFindings />}
+        onChange={(s) => s !== source && navigate(s === REPORTED ? REPORTED_PATH : '/findings')} />
+      {source === REPORTED ? <Reported /> : <CheckFindings />}
     </>
   );
 }
