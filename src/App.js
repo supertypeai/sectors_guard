@@ -12,6 +12,7 @@ import useGo from './guard/useGo';
 import useKeys from './guard/useKeys';
 import Access from './pages/Access';
 import Dashboard from './pages/Dashboard';
+import Actions from './pages/guard/Actions';
 import Activity from './pages/guard/Activity';
 import Checks from './pages/guard/Checks';
 import Claude from './pages/guard/Claude';
@@ -28,7 +29,7 @@ import { getAuthToken } from './services/api';
 import { fd } from './theme';
 
 const ROUTES = [
-  ['/overview', Overview], ['/findings', Findings], ['/checks', Checks], ['/runs', Runs],
+  ['/overview', Overview], ['/findings', Findings], ['/checks', Checks], ['/runs', Runs], ['/actions', Actions],
   ['/exceptions', Exceptions], ['/activity', Activity], ['/claude', Claude], ['/dashboard', Dashboard],
   ['/integrations', Integrations], ['/validation-results', ValidationResults],
   ['/visualization', Visualization], ['/workflows', Workflows], ['/rpc-validation', RPCValidation],
