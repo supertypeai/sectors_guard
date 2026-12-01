@@ -22,7 +22,7 @@ import EmailRouting, { EMAIL, nameOf, Recipients } from './EmailRouting';
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
 const FIELDS = ['enabled', 'events', 'min_severity', 'mode', 'digest_hour', 'target'];
 const META = {
-  email: [MailOutline, 'Sends through AWS SES to the people on each finding\'s table (see below). Tables with nobody use the shared list.'],
+  email: [MailOutline, 'Sends through AWS SES to the shared list, or to each table\'s people when set below.'],
   viably: [ForumOutlined, 'Posts into the team workspace and on to Slack: alerts and digests through a relay endpoint, reported issues as Viably issues, Claude review as tasks.'],
   webhook: [Webhook, 'Posts JSON to ALERT_WEBHOOK_URL. Set the URL on the server.'],
 };
@@ -41,6 +41,11 @@ const DELIVERY = {
 };
 const pick = (d) => Object.fromEntries(FIELDS.map((k) => [k, d[k]]));
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const routingOf = (d) => (d?.target?.routing === 'tables' ? 'tables' : 'shared');
+const ROUTING_HINT = {
+  shared: 'Every Guard email goes only to the shared list below. Legacy validator emails still go to each table’s people.',
+  tables: 'Guard emails go to the people on each finding’s table, and tables with nobody use the shared list. Legacy validator emails are unaffected.',
+};
 const stateOf = (d) => d.connection.state || (d.connection.connected ? 'ok' : 'off');
 const hourLabel = (h) => `${String(h).padStart(2, '0')}:00 WIB`;
 
@@ -100,6 +105,7 @@ function DestinationCard({ d, events, draft, setDraft, onSave, onTest, test, sav
   const off = !draft.enabled;
   const offered = events.filter((e) => d.offered.includes(e.key));
   const recipients = draft.target.recipients || [];
+  const routing = routingOf(draft);
   const badRecipients = recipients.some((e) => !EMAIL.test(e));
   const listed = d.connection.channels || [];
   const saved = draft.target.channel;
@@ -190,9 +196,15 @@ function DestinationCard({ d, events, draft, setDraft, onSave, onTest, test, sav
 
           {d.name === 'email' && (
             <>
-              <Field label="Shared list" hint={recipients.length
-                ? 'Gets the full daily digest, findings on tables with nobody assigned, Guard health and tests'
-                : 'Empty: tables with nobody assigned, Guard health and tests are not emailed'}>
+              <Field label="Send Guard emails to" hint={ROUTING_HINT[routing]}>
+                <Segmented value={routing} onChange={(v) => setTarget({ routing: v })}
+                  options={[['shared', 'Shared list only'], ['tables', 'Each table’s people']]} />
+              </Field>
+              <Field label="Shared list" hint={!recipients.length
+                ? 'Empty: Guard emails that would go here are not sent'
+                : routing === 'tables'
+                  ? 'Gets the full daily digest, findings on tables with nobody assigned, Guard health and tests'
+                  : 'Gets every Guard email: alerts, Claude review, reported issues, the daily digest, Guard health and tests'}>
                 <Recipients value={recipients} onChange={(v) => setTarget({ recipients: v })} />
               </Field>
               <Box component="label" sx={{ display: 'flex', alignItems: 'center', gap: 1, cursor: 'pointer' }}>
@@ -405,6 +417,7 @@ export default function Integrations() {
       {data?.tables && email && (
         <Box sx={{ mt: 2 }}>
           <EmailRouting tables={data.tables} shared={email.target.recipients || []} onSave={saveTables}
+            routing={routingOf(drafts.email || email)}
             onDirtyChange={setRoutingDirty} />
         </Box>
       )}

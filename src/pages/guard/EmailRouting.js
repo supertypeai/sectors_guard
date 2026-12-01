@@ -1,5 +1,5 @@
 import {
-  CheckCircleOutline, Close, ContentCopyOutlined, GroupOutlined, PersonAddAlt1Outlined, PersonRemoveOutlined,
+  CheckCircleOutline, Close, ContentCopyOutlined, GroupOutlined, InfoOutlined, PersonAddAlt1Outlined, PersonRemoveOutlined,
   TableRowsOutlined,
 } from '@mui/icons-material';
 import {
@@ -216,7 +216,7 @@ function AddPerson({ people, tables, onAdd }) {
   );
 }
 
-export default function EmailRouting({ tables, shared, onSave, onDirtyChange }) {
+export default function EmailRouting({ tables, shared, routing, onSave, onDirtyChange }) {
   const server = useMemo(() => Object.fromEntries(tables.map((t) => [t.table, t.recipients])), [tables]);
   const [draft, setDraft] = useDraft(server, sameList);
   const [view, setView] = useState('people');
@@ -276,6 +276,17 @@ export default function EmailRouting({ tables, shared, onSave, onDirtyChange }) 
             per run, and each person&apos;s daily digest covers only their tables. Tables with nobody fall back to the shared
             list, which also gets the full digest. Legacy validator emails use the same lists.
           </Typography>
+          {routing === 'shared' && (
+            <Stack direction="row" spacing={1} alignItems="flex-start" sx={{ mt: 1.25, px: 1.5, py: 1, maxWidth: 720,
+              borderRadius: '8px', border: `1px solid ${fd.borderSoft}`, bgcolor: fd.card }}>
+              <InfoOutlined sx={{ fontSize: 18, color: fd.mutedFg, mt: '1px' }} />
+              <Typography variant="body2" sx={{ textWrap: 'pretty' }}>
+                Guard emails go to the shared list only right now. These lists apply to Guard emails once
+                &ldquo;Send Guard emails to&rdquo; is set to each table&apos;s people. They already drive the legacy
+                validator emails.
+              </Typography>
+            </Stack>
+          )}
         </Box>
         <Segmented value={view} onChange={(v) => { setView(v); setSelected(new Set()); }}
           options={[['people', 'People', GroupOutlined], ['tables', 'Tables', TableRowsOutlined]]} />
