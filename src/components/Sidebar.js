@@ -1,10 +1,11 @@
 import {
-  AccountTree, Analytics, Assessment, BarChart, FlagOutlined, Functions, Logout, Menu as MenuIcon, Search, ShieldOutlined,
+  AccountTree, Analytics, Assessment, BarChart, FlagOutlined, Functions, KeyboardArrowDown, Logout, Menu as MenuIcon, Search,
+  ShieldOutlined,
 } from '@mui/icons-material';
-import { Avatar, Box, ButtonBase, Drawer, IconButton, Stack, Tooltip, Typography } from '@mui/material';
+import { Avatar, Box, ButtonBase, Collapse, Drawer, IconButton, Stack, Tooltip, Typography } from '@mui/material';
 import { useEffect, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { PAGES } from '../guard/CommandPalette';
+import { PAGES, SECTIONS } from '../guard/CommandPalette';
 import { useOverview } from '../guard/queries';
 import { useGuardStore } from '../guard/store';
 import { CountBadge, Kbd } from '../guard/ui';
@@ -47,6 +48,36 @@ function Item({ page: { path, label, icon: Icon }, badges = [] }) {
 const Heading = ({ children }) => (
   <Typography variant="overline" sx={{ px: 1.25, pt: 2, pb: 0.5, display: 'block', color: fd.subtle }}>{children}</Typography>
 );
+
+const LEGACY_KEY = 'sidebar_legacy_open';
+
+function LegacyGroup() {
+  const { pathname } = useLocation();
+  const here = LEGACY.some((p) => pathname.startsWith(p.path));
+  const [open, setOpen] = useState(() => {
+    try { return localStorage.getItem(LEGACY_KEY) === '1'; } catch (_) { return false; }
+  });
+  const shown = open || here;
+  const toggle = () => {
+    const next = !shown;
+    setOpen(next);
+    try { localStorage.setItem(LEGACY_KEY, next ? '1' : '0'); } catch (_) { /* storage blocked */ }
+  };
+  return (
+    <Box>
+      <ButtonBase onClick={toggle} aria-expanded={shown} disabled={here}
+        sx={{ width: '100%', justifyContent: 'flex-start', gap: 0.5, borderRadius: '6px', mt: 1.5, px: 1.25, py: 0.5,
+          '&:hover': { bgcolor: fd.muted }, '&.Mui-disabled': { color: 'inherit' } }}>
+        <Typography variant="overline" sx={{ color: fd.subtle, flex: 1, textAlign: 'left' }}>Legacy validators</Typography>
+        <KeyboardArrowDown sx={{ fontSize: 16, color: fd.subtle, transition: 'rotate 150ms ease-out',
+          rotate: shown ? '0deg' : '-90deg' }} />
+      </ButtonBase>
+      <Collapse in={shown}>
+        <Stack spacing={0.25}>{LEGACY.map((p) => <Item key={p.path} page={p} />)}</Stack>
+      </Collapse>
+    </Box>
+  );
+}
 
 export default function Sidebar() {
   const [open, setOpen] = useState(false);
@@ -98,12 +129,15 @@ function Nav({ sx }) {
         <Search /><Box component="span" sx={{ flex: 1, textAlign: 'left' }}>Search</Box><Kbd>Ctrl K</Kbd>
       </ButtonBase>
       <Box sx={{ flex: 1, overflow: 'auto', mt: 0.5 }}>
-        <Heading>Monitor</Heading>
-        <Stack spacing={0.25}>
-          {PAGES.filter((p) => !p.setup).map((p) => <Item key={p.path} page={p} badges={badges[p.path]} />)}
-        </Stack>
-        <Heading>Legacy validators</Heading>
-        <Stack spacing={0.25}>{LEGACY.map((p) => <Item key={p.path} page={p} />)}</Stack>
+        {SECTIONS.map((s) => (
+          <Box key={s}>
+            <Heading>{s}</Heading>
+            <Stack spacing={0.25}>
+              {PAGES.filter((p) => p.section === s).map((p) => <Item key={p.path} page={p} badges={badges[p.path]} />)}
+            </Stack>
+          </Box>
+        ))}
+        <LegacyGroup />
       </Box>
       <Stack spacing={0.25} sx={{ pt: 1, borderTop: `1px solid ${fd.borderSoft}` }}>
         {PAGES.filter((p) => p.setup).map((p) => <Item key={p.path} page={p} />)}

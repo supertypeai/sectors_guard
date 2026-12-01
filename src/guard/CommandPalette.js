@@ -1,5 +1,5 @@
 import {
-  AutoAwesome, Cable, Dns, FlagOutlined, History, Keyboard, PlaylistAddCheck, Person, ReportGmailerrorred, Shield, Timeline,
+  AutoAwesome, Cable, Dns, FlagOutlined, GitHub, History, Keyboard, PlaylistAddCheck, Person, ReportGmailerrorred, Shield, Timeline,
   Tune,
 } from '@mui/icons-material';
 import { Box, Dialog, DialogContent, DialogTitle, GlobalStyles, Stack, Typography } from '@mui/material';
@@ -15,15 +15,18 @@ import { GroupIcon, Kbd, ReportedBadge, StatusBadge } from './ui';
 import useGo from './useGo';
 
 export const PAGES = [
-  { path: '/overview', label: 'Overview', key: 'o', icon: Dns },
-  { path: '/findings', label: 'Findings', key: 'f', icon: PlaylistAddCheck },
-  { path: '/checks', label: 'Checks', key: 'c', icon: Tune },
-  { path: '/runs', label: 'Runs', key: 'r', icon: History },
-  { path: '/exceptions', label: 'Exceptions', key: 'e', icon: Shield },
-  { path: '/activity', label: 'Activity', key: 'a', icon: Timeline },
-  { path: '/claude', label: 'Claude (MCP)', key: 'm', icon: AutoAwesome },
+  { path: '/overview', label: 'Overview', key: 'o', icon: Dns, section: 'Monitor' },
+  { path: '/findings', label: 'Findings', key: 'f', icon: PlaylistAddCheck, section: 'Monitor' },
+  { path: '/actions', label: 'GitHub Actions', key: 'w', icon: GitHub, section: 'Monitor' },
+  { path: '/checks', label: 'Checks', key: 'c', icon: Tune, section: 'Rules' },
+  { path: '/exceptions', label: 'Exceptions', key: 'e', icon: Shield, section: 'Rules' },
+  { path: '/runs', label: 'Runs', key: 'r', icon: History, section: 'History' },
+  { path: '/activity', label: 'Activity', key: 'a', icon: Timeline, section: 'History' },
+  { path: '/claude', label: 'Claude (MCP)', key: 'm', icon: AutoAwesome, setup: true },
   { path: '/integrations', label: 'Integrations', key: 'n', icon: Cable, setup: true },
 ];
+
+export const SECTIONS = [...new Set(PAGES.filter((p) => p.section).map((p) => p.section))];
 
 export const GO = [...PAGES.slice(0, 2), { path: REPORTED_PATH, label: 'Reported issues', key: 'i', icon: FlagOutlined },
   ...PAGES.slice(2)];
