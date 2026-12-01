@@ -4,6 +4,7 @@ import axios from 'axios';
 const API_HOST = (process.env.REACT_APP_API_URL || 'http://localhost:8000').replace(/\/+$/, '');
 // If REACT_APP_API_URL already ends with /api, don't append it again.
 const API_BASE_URL = /\/api$/.test(API_HOST) ? API_HOST : `${API_HOST}/api`;
+export const MCP_URL = `${API_BASE_URL.replace(/\/api$/, '')}/mcp`;
 
 // Token management (runtime, persisted in localStorage)
 const TOKEN_STORAGE_KEY = 'api_token';
@@ -154,10 +155,41 @@ export const validationAPI = {
       return response;
     });
   },
-  getTableConfig: (tableName) => api.get(`/validation/config/${tableName}`),
-  saveTableConfig: (tableName, payload) => api.post(`/validation/config/${tableName}`, payload),
   runSingleRPCValidation: (functionName) => api.post(`/validation/run/rpc-functions/${functionName}`),
   runAllRPCValidation: () => api.post('/validation/run/rpc-functions'),
+};
+
+const data = (p) => p.then((r) => r.data);
+
+export const guardAPI = {
+  manifest: () => data(api.get('/guard/manifest')),
+  overview: () => data(api.get('/guard/overview')),
+  findings: (params) => data(api.get('/guard/findings', { params })),
+  groups: (params) => data(api.get('/guard/findings/groups', { params })),
+  finding: (fp) => data(api.get(`/guard/findings/${fp}`)),
+  bulk: (body) => data(api.post('/guard/findings/bulk', body)),
+  reviewNote: (fp, actor, label) => data(api.post(`/guard/findings/${fp}/review`, { actor, label })),
+  saveSetting: (body) => data(api.put('/guard/settings', body)),
+  runNow: (targets, actor) => data(api.post('/guard/run', { targets, actor })),
+  runs: (params) => data(api.get('/guard/runs', { params })),
+  run: (id) => data(api.get(`/guard/runs/${id}`)),
+  exceptions: () => data(api.get('/guard/exceptions')),
+  previewException: (params) => data(api.get('/guard/exceptions/preview', { params })),
+  addException: (body) => data(api.post('/guard/exceptions', body)),
+  deleteException: (id, actor) => data(api.post(`/guard/exceptions/${id}/delete`, { actor })),
+  activity: (params) => data(api.get('/guard/activity', { params })),
+  undo: (eventId, actor) => data(api.post(`/guard/events/${eventId}/undo`, { actor })),
+  comment: (body) => data(api.post('/guard/comments', body)),
+  report: (body) => data(api.post('/guard/reports', body)),
+  inbox: (params) => data(api.get('/guard/inbox', { params })),
+  changes: (params) => data(api.get('/guard/changes', { params })),
+  mcpInfo: () => data(api.get('/guard/mcp')),
+  integrations: () => data(api.get('/guard/integrations')),
+  saveIntegration: (name, body) => data(api.put(`/guard/integrations/${name}`, body)),
+  testIntegration: (name, actor) => data(api.post(`/guard/integrations/${name}/test`, { actor })),
+  deliveries: (params) => data(api.get('/guard/integrations/deliveries', { params })),
+  retryDelivery: (id, actor) => data(api.post(`/guard/integrations/deliveries/${id}/retry`, { actor })),
+  saveTableRecipients: (actor, tables) => data(api.put('/guard/integrations/email/tables', { actor, tables })),
 };
 
 // Sheet monitoring API

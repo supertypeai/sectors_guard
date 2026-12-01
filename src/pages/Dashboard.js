@@ -32,20 +32,6 @@ import { dashboardAPI } from '../services/api';
 
 const ALL_TABLES = [
   {
-    name: 'idx_combine_financials_annual',
-    icon: <AccountBalance />,
-    description: 'Annual Financial Data - Revenue, earnings, assets validation',
-    validationType: 'Financial Performance (Annual)',
-  validationRule: 'Year-over-year changes >50% vs multi-year average'
-  },
-  {
-    name: 'idx_combine_financials_quarterly',
-    icon: <TrendingUp />,
-    description: 'Quarterly Financial Data - Revenue, earnings, assets validation',
-    validationType: 'Financial Performance (Quarterly)',
-  validationRule: 'Quarter-over-quarter changes >50% vs seasonal average'
-  },
-  {
     name: 'idx_financial_sheets_annual',
     icon: <AccountBalance />,
     description: 'Annual Financial Sheets - Accounting identity validation (net income flow, minority check, revenue positivity)',
@@ -80,13 +66,6 @@ const ALL_TABLES = [
     description: 'Daily Stock Data - Completeness vs active symbols and non-null checks (yesterday, weekdays only)',
     validationType: 'Daily Data (Completeness)',
     validationRule: 'Per date: symbol coverage equals active list; close, volume, and market_cap all non-null'
-  },
-  {
-    name: 'idx_dividend',
-    icon: <MonetizationOn />,
-    description: 'Dividend Data - Yield analysis and change detection',
-    validationType: 'Dividend Analysis',
-    validationRule: 'Average annual yield ≥30% or year-on-year yield change ≥10%; dividend_original ≥ 1 rupiah'
   },
   {
     name: 'idx_upcoming_dividend',
@@ -319,7 +298,7 @@ function Dashboard() {
           <Grid item xs={12} md={8}>
             <Card>
               {/* <CardContent sx={{ p: 4 }}>
-                <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, color: '#ffffff' }}>
+                <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
                   Validation Trends
                 </Typography> */}
                 <ValidationTrendsChart data={chartTrends} loading={trendsLoading} />
