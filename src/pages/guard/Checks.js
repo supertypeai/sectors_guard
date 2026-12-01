@@ -23,7 +23,7 @@ const idOf = (target, check, name) => `${target}|${check}|${name}`;
 const show = (v) => (typeof v === 'boolean' ? (v ? 'on' : 'off') : String(v));
 
 const parse = (spec, raw) => {
-  if (spec.type === 'bool' || spec.choices.length) return raw;
+  if (spec.type === 'bool' || spec.type === 'str' || spec.choices.length) return raw;
   return raw === '' ? '' : Number(raw);
 };
 
@@ -33,6 +33,9 @@ function Field({ name, spec, value, dirty, error, onChange }) {
       <TextField select size="small" value={value} onChange={(e) => onChange(e.target.value)} sx={{ width: 160 }}>
         {spec.choices.map((c) => <MenuItem key={c} value={c}>{c}</MenuItem>)}
       </TextField>
+    ) : spec.type === 'str' ? (
+      <TextField size="small" multiline maxRows={4} value={value} onChange={(e) => onChange(e.target.value)}
+        sx={{ width: { xs: '100%', sm: 360 } }} />
     ) : (
       <TextField size="small" type="number" value={value} error={!!error} onChange={(e) => onChange(parse(spec, e.target.value))}
         inputProps={{ min: spec.min ?? undefined, max: spec.max ?? undefined, step: spec.type === 'int' ? 1 : 'any' }}
