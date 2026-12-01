@@ -15,9 +15,9 @@ import {
   alpha,
   useTheme
 } from '@mui/material';
-import axios from 'axios';
 import moment from 'moment';
 import { useCallback, useEffect, useState } from 'react';
+import api from '../services/api';
 
 // Chart components for each table
 import AllTimePriceChart from '../components/charts/AllTimePriceChart';
@@ -107,16 +107,12 @@ const Visualization = () => {
 
   const currentTable = tables[activeTab];
 
-  // Base API URL from env with fallback to localhost for local dev.
-  const API_HOST = process.env.REACT_APP_API_URL || 'http://localhost:8000' || 'http://localhost:8080';
-  const API_BASE = `${API_HOST.replace(/\/+$/, '')}/api`;
-
   const SYMBOL_FETCH_LIMIT = 5000;
 
   const loadAvailableSymbols = useCallback(async () => {
     try {
       // Get unique symbols from daily data as it has the most comprehensive symbol list
-      const response = await axios.get(`${API_BASE}/dashboard/table-data/idx_daily_data`, {
+      const response = await api.get('/dashboard/table-data/idx_daily_data', {
         params: {
           start_date: moment().subtract(7, 'days').format('YYYY-MM-DD'),
           end_date: moment().format('YYYY-MM-DD'),
@@ -145,7 +141,7 @@ const Visualization = () => {
         setSymbolInputValue('BBCA.JK');
       }
     }
-  }, [API_BASE, selectedSymbol]);
+  }, [selectedSymbol]);
 
   // Load available symbols on component mount
   useEffect(() => {
@@ -169,7 +165,7 @@ const Visualization = () => {
         limit: 1000
       };
 
-  const response = await axios.get(`${API_BASE}/dashboard/table-data/${currentTable.id}`, {
+  const response = await api.get(`/dashboard/table-data/${currentTable.id}`, {
         params
       });
 
@@ -186,7 +182,7 @@ const Visualization = () => {
     } finally {
       setLoading(false);
     }
-  }, [selectedSymbol, startDate, endDate, currentTable.id, API_BASE]);
+  }, [selectedSymbol, startDate, endDate, currentTable.id]);
 
   // Auto-load data when parameters change
   useEffect(() => {
