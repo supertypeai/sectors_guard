@@ -69,7 +69,7 @@ export default function App() {
   return (
     <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: fd.bg }}>
       <Sidebar />
-      <Box component="main" sx={{ flex: 1, minWidth: 0, px: { xs: 2, md: 4 }, py: 3.5 }}>
+      <Box component="main" sx={{ flex: 1, minWidth: 0, px: { xs: 2, md: 4 }, pt: { xs: 9.5, md: 3.5 }, pb: 3.5 }}>
         <Box sx={{ maxWidth: 1360, mx: 'auto' }}>
           <Routes>
             <Route path="/" element={<Navigate to="/overview" replace />} />

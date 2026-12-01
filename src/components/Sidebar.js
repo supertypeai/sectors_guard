@@ -1,8 +1,9 @@
 import {
-  AccountTree, Analytics, Assessment, BarChart, FlagOutlined, Functions, Logout, Search, ShieldOutlined,
+  AccountTree, Analytics, Assessment, BarChart, FlagOutlined, Functions, Logout, Menu as MenuIcon, Search, ShieldOutlined,
 } from '@mui/icons-material';
-import { Avatar, Box, ButtonBase, Stack, Tooltip, Typography } from '@mui/material';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { Avatar, Box, ButtonBase, Drawer, IconButton, Stack, Tooltip, Typography } from '@mui/material';
+import { useEffect, useState } from 'react';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { PAGES } from '../guard/CommandPalette';
 import { useOverview } from '../guard/queries';
 import { useGuardStore } from '../guard/store';
@@ -48,6 +49,26 @@ const Heading = ({ children }) => (
 );
 
 export default function Sidebar() {
+  const [open, setOpen] = useState(false);
+  const { pathname } = useLocation();
+  useEffect(() => setOpen(false), [pathname]);
+  return (
+    <>
+      <Nav sx={{ display: { xs: 'none', md: 'flex' } }} />
+      <Stack direction="row" alignItems="center" spacing={1} sx={{ display: { xs: 'flex', md: 'none' }, position: 'fixed',
+        top: 0, left: 0, right: 0, height: 52, zIndex: 1100, px: 1, bgcolor: fd.sidebar,
+        borderBottom: `1px solid ${fd.borderSoft}` }}>
+        <IconButton aria-label="Open menu" onClick={() => setOpen(true)}><MenuIcon /></IconButton>
+        <Typography sx={{ fontWeight: 700, fontSize: 14.5 }}>Sectors Guard</Typography>
+      </Stack>
+      <Drawer open={open} onClose={() => setOpen(false)} sx={{ display: { md: 'none' } }}>
+        <Nav sx={{ display: 'flex', borderRight: 0 }} />
+      </Drawer>
+    </>
+  );
+}
+
+function Nav({ sx }) {
   const navigate = useNavigate();
   const { data } = useOverview();
   const actor = useGuardStore((s) => s.actor);
@@ -62,7 +83,7 @@ export default function Sidebar() {
   };
   return (
     <Box component="nav" sx={{ width: 240, flexShrink: 0, height: '100vh', position: 'sticky', top: 0, display: 'flex',
-      flexDirection: 'column', bgcolor: fd.sidebar, borderRight: `1px solid ${fd.borderSoft}`, px: 1.5, py: 2 }}>
+      flexDirection: 'column', bgcolor: fd.sidebar, borderRight: `1px solid ${fd.borderSoft}`, px: 1.5, py: 2, ...sx }}>
       <Stack direction="row" spacing={1.25} alignItems="center" sx={{ px: 1, pb: 2 }}>
         <Box sx={{ width: 30, height: 30, borderRadius: '8px', bgcolor: fd.primary, display: 'grid', placeItems: 'center' }}>
           <ShieldOutlined sx={{ fontSize: 18, color: '#fff' }} />
