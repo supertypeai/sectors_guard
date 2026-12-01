@@ -72,13 +72,22 @@ function Schedule({ crons }) {
   );
 }
 
+function NextRun({ ts }) {
+  if (!ts) return <Box />;
+  return (
+    <Typography variant="body2" sx={{ color: fd.mutedFg }}>
+      {'Next '}<RelTime ts={ts} sx={{ color: fd.fg, fontWeight: 600 }} />
+    </Typography>
+  );
+}
+
 function Row({ w, org }) {
   const status = statusOf(w);
   const [label, name, Icon] = STATUS[status];
   const [origin, why] = ORIGIN[w.origin];
   return (
     <Box sx={{ display: 'grid', alignItems: 'center', columnGap: 2, rowGap: 0.5, px: 2, py: 1.25,
-      gridTemplateColumns: { xs: '1fr', md: '128px minmax(0, 2fr) minmax(0, 1.3fr) minmax(0, 1.3fr) 132px' },
+      gridTemplateColumns: { xs: '1fr', md: '128px minmax(0, 2fr) minmax(0, 1.3fr) minmax(0, 0.8fr) minmax(0, 1.2fr) 132px' },
       borderBottom: `1px solid ${fd.borderSoft}`, '&:last-of-type': { borderBottom: 0 } }}>
       <Box sx={{ display: { xs: 'none', md: 'block' } }}><Pill name={name} icon={Icon}>{label}</Pill></Box>
       <Box sx={{ minWidth: 0 }}>
@@ -104,6 +113,7 @@ function Row({ w, org }) {
         )}
       </Box>
       <Schedule crons={w.crons || []} />
+      <NextRun ts={w.next_run} />
       <Box><RunCell run={status === 'failed' ? w.result : w.last_run} /></Box>
       <Box sx={{ textAlign: { md: 'right' } }}>
         {w.finding && (
