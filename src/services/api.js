@@ -189,8 +189,7 @@ export const guardAPI = {
   testIntegration: (name, actor) => data(api.post(`/guard/integrations/${name}/test`, { actor })),
   deliveries: (params) => data(api.get('/guard/integrations/deliveries', { params })),
   retryDelivery: (id, actor) => data(api.post(`/guard/integrations/deliveries/${id}/retry`, { actor })),
-  saveTableRecipients: (table, actor, recipients) => data(api.put(`/guard/integrations/email/tables/${table}`,
-    { actor, recipients })),
+  saveTableRecipients: (actor, tables) => data(api.put('/guard/integrations/email/tables', { actor, tables })),
 };
 
 // Sheet monitoring API

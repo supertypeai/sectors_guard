@@ -1,27 +1,27 @@
 import {
-  CheckCircleOutline, EditOutlined, ErrorOutline, ExpandMore, ForumOutlined, HourglassEmpty, KeyOutlined, LinkOff,
+  CheckCircleOutline, ErrorOutline, ForumOutlined, HourglassEmpty, KeyOutlined, LinkOff,
   MailOutline, PauseCircleOutline, Replay, ScheduleOutlined, SendOutlined, Webhook,
 } from '@mui/icons-material';
 import {
-  Autocomplete, Box, Button, ButtonBase, Checkbox, Chip, CircularProgress, Collapse, IconButton, MenuItem, Select,
-  Stack, Switch, Table, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip, Typography,
+  Box, Button, ButtonBase, Checkbox, CircularProgress, MenuItem, Select,
+  Stack, Switch, Table, TableBody, TableCell, TableHead, TableRow, Tooltip, Typography,
 } from '@mui/material';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from 'react-query';
-import { errorText, fullTime, plural } from '../../guard/format';
+import { errorText, fullTime } from '../../guard/format';
 import { useGuardStore } from '../../guard/store';
 import useAct from '../../guard/useAct';
 import {
-  chipSx, EmptyState, ErrorState, Pager, PageHeader, Panel, Pill, RelTime, RowsSkeleton,
+  chipSx, EmptyState, ErrorState, Pager, PageHeader, Panel, Pill, RelTime, RowsSkeleton, Segmented,
 } from '../../guard/ui';
 import { guardAPI } from '../../services/api';
 import { fd, tone } from '../../theme';
+import EmailRouting, { EMAIL, nameOf, Recipients } from './EmailRouting';
 
-const EMAIL = /^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/;
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
 const FIELDS = ['enabled', 'events', 'min_severity', 'mode', 'digest_hour', 'target'];
 const META = {
-  email: [MailOutline, 'Sends through AWS SES. By default it is the backup: it gets messages only when no other destination takes them, or one fails.'],
+  email: [MailOutline, 'Sends through AWS SES to the people on each finding\'s table (see below). Tables with nobody use the shared list.'],
   viably: [ForumOutlined, 'Posts into the team workspace and on to Slack: alerts and digests through a relay endpoint, reported issues as Viably issues, Claude review as tasks.'],
   webhook: [Webhook, 'Posts JSON to ALERT_WEBHOOK_URL. Set the URL on the server.'],
 };
@@ -43,27 +43,6 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const stateOf = (d) => d.connection.state || (d.connection.connected ? 'ok' : 'off');
 const hourLabel = (h) => `${String(h).padStart(2, '0')}:00 WIB`;
 
-function Segmented({ value, options, onChange, disabled }) {
-  return (
-    <Box role="radiogroup" sx={{ display: 'inline-flex', p: '3px', gap: '2px', borderRadius: '10px', bgcolor: fd.muted,
-      opacity: disabled ? 0.55 : 1 }}>
-      {options.map(([v, label]) => {
-        const on = v === value;
-        return (
-          <ButtonBase key={v} role="radio" aria-checked={on} disabled={disabled} onClick={() => onChange(v)}
-            sx={{ height: 28, px: 1.25, borderRadius: '7px', fontSize: 12.5, fontWeight: on ? 600 : 500,
-              color: on ? fd.fg : fd.mutedFg, bgcolor: on ? fd.card : 'transparent',
-              boxShadow: on ? '0 1px 2px rgba(35,31,26,0.12), 0 0 0 1px rgba(35,31,26,0.06)' : 'none',
-              transition: 'background-color 120ms ease-out, color 120ms ease-out',
-              '&:active': { scale: '0.96' }, '&.Mui-focusVisible': { outline: `2px solid ${fd.primary}`, outlineOffset: 1 } }}>
-            {label}
-          </ButtonBase>
-        );
-      })}
-    </Box>
-  );
-}
-
 const Field = ({ label, hint, children }) => (
   <Box>
     <Typography variant="overline" sx={{ color: fd.subtle, display: 'block' }}>{label}</Typography>
@@ -71,20 +50,6 @@ const Field = ({ label, hint, children }) => (
     {hint && <Typography variant="caption" sx={{ color: fd.subtle, display: 'block', mt: 0.5 }}>{hint}</Typography>}
   </Box>
 );
-
-function Recipients({ value, onChange, disabled, label = 'Add an email and press Enter' }) {
-  const bad = value.filter((e) => !EMAIL.test(e));
-  return (
-    <Autocomplete multiple freeSolo options={[]} value={value} disabled={disabled} size="small"
-      onChange={(_, v) => onChange([...new Set(v.map((e) => e.trim().toLowerCase()).filter(Boolean))])}
-      renderTags={(v, getTagProps) => v.map((e, i) => (
-        <Chip {...getTagProps({ index: i })} key={e} label={e} size="small"
-          sx={{ borderRadius: '6px', ...(EMAIL.test(e) ? {} : { bgcolor: tone('danger').bg, color: fd.danger }) }} />
-      ))}
-      renderInput={(p) => <TextField {...p} placeholder={value.length ? '' : label} error={bad.length > 0}
-        helperText={bad.length ? `Not an email: ${bad.join(', ')}` : undefined} />} />
-  );
-}
 
 function Secrets({ items }) {
   return (
@@ -125,58 +90,7 @@ function TestResult({ result }) {
   );
 }
 
-function LegacyTables({ tables, onSave }) {
-  const [open, setOpen] = useState(false);
-  const [editing, setEditing] = useState(null);
-  const [draft, setDraft] = useState([]);
-  const custom = tables.filter((t) => t.recipients.length);
-  if (!tables.length) return null;
-  return (
-    <Box sx={{ borderTop: `1px solid ${fd.borderSoft}` }}>
-      <ButtonBase onClick={() => setOpen(!open)} sx={{ width: '100%', justifyContent: 'flex-start', gap: 1, px: 2.5, py: 1.25,
-        fontSize: 13, color: fd.mutedFg }}>
-        <ExpandMore sx={{ fontSize: 18, transition: 'rotate 150ms ease-out', rotate: open ? '0deg' : '-90deg' }} />
-        Per-table lists for legacy validator emails
-        <Box component="span" sx={{ color: fd.subtle }}>
-          {custom.length ? `· ${plural(custom.length, 'table')} with their own list` : '· all use the recipients above'}
-        </Box>
-      </ButtonBase>
-      <Collapse in={open} unmountOnExit>
-        <Table size="small" sx={{ '& td, & th': { px: 2.5 } }}>
-          <TableBody>
-            {tables.map((t) => (
-              <TableRow key={t.table}>
-                <TableCell sx={{ fontFamily: fd.mono, fontSize: 12.5, width: 300 }}>{t.table}</TableCell>
-                <TableCell>
-                  {editing === t.table ? (
-                    <Stack direction="row" spacing={1} alignItems="flex-start">
-                      <Box sx={{ flex: 1 }}><Recipients value={draft} onChange={setDraft} label="Empty uses the recipients above" /></Box>
-                      <Button size="small" variant="contained" disabled={draft.some((e) => !EMAIL.test(e))}
-                        onClick={async () => { if (await onSave(t.table, draft)) setEditing(null); }}>Save</Button>
-                      <Button size="small" onClick={() => setEditing(null)}>Cancel</Button>
-                    </Stack>
-                  ) : (
-                    <Typography variant="body2" sx={{ color: t.recipients.length ? fd.fg : fd.subtle }}>
-                      {t.recipients.join(', ') || 'Uses the recipients above'}
-                    </Typography>
-                  )}
-                </TableCell>
-                <TableCell align="right" sx={{ width: 56 }}>
-                  {editing !== t.table && (
-                    <Tooltip title="Edit list"><IconButton size="small" aria-label={`Edit recipients for ${t.table}`}
-                      onClick={() => { setEditing(t.table); setDraft(t.recipients); }}><EditOutlined fontSize="small" /></IconButton></Tooltip>
-                  )}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </Collapse>
-    </Box>
-  );
-}
-
-function DestinationCard({ d, events, draft, setDraft, onSave, onTest, test, saving, legacy, onSaveTable }) {
+function DestinationCard({ d, events, draft, setDraft, onSave, onTest, test, saving }) {
   const [Icon, blurb] = META[d.name];
   const [toneName, StateIcon, stateLabel] = CONNECTION[stateOf(d)];
   const dirty = !same(pick(d), draft);
@@ -275,7 +189,9 @@ function DestinationCard({ d, events, draft, setDraft, onSave, onTest, test, sav
 
           {d.name === 'email' && (
             <>
-              <Field label="Recipients" hint={!recipients.length ? 'Empty: nothing is emailed' : undefined}>
+              <Field label="Shared list" hint={recipients.length
+                ? 'Gets findings on tables with nobody assigned, Guard health and tests'
+                : 'Empty: tables with nobody assigned, Guard health and tests are not emailed'}>
                 <Recipients value={recipients} onChange={(v) => setTarget({ recipients: v })} />
               </Field>
               <Box component="label" sx={{ display: 'flex', alignItems: 'center', gap: 1, cursor: 'pointer' }}>
@@ -305,8 +221,6 @@ function DestinationCard({ d, events, draft, setDraft, onSave, onTest, test, sav
           )}
         </Stack>
       </Box>
-
-      {d.name === 'email' && <LegacyTables tables={legacy} onSave={onSaveTable} />}
 
       <Stack direction="row" spacing={1.5} alignItems="center" sx={{ px: 2.5, py: 1.5, borderTop: `1px solid ${fd.borderSoft}`,
         bgcolor: fd.bg }}>
@@ -382,6 +296,13 @@ function Deliveries({ labels, eventLabels }) {
                         </Typography>
                         <Tooltip title={r.title}><Typography variant="body2" noWrap>{r.title.replace('[Sectors Guard] ', '')}</Typography></Tooltip>
                       </Stack>
+                      {r.to?.length > 0 && (
+                        <Tooltip title={r.to.join(', ')}>
+                          <Typography variant="caption" noWrap sx={{ color: fd.subtle, display: 'block' }}>
+                            {`To ${r.to.map(nameOf).join(', ')}`}
+                          </Typography>
+                        </Tooltip>
+                      )}
                       {r.error && <Typography variant="caption" noWrap sx={{ color: fd.danger, display: 'block' }}>{r.error}</Typography>}
                       {r.status === 'held' && (
                         <Typography variant="caption" sx={{ color: fd.warnInk, display: 'block' }}>Over the daily alert cap; counted in the digest</Typography>
@@ -436,7 +357,8 @@ export default function Integrations() {
     })));
     server.current = Object.fromEntries(dests.map((d) => [d.name, pick(d)]));
   }, [dests]);
-  const dirty = dests.some((d) => drafts[d.name] && !same(pick(d), drafts[d.name]));
+  const [routingDirty, setRoutingDirty] = useState(false);
+  const dirty = routingDirty || dests.some((d) => drafts[d.name] && !same(pick(d), drafts[d.name]));
   useEffect(() => {
     setLeaveGuard(dirty ? 'integrations' : null);
     return () => setLeaveGuard(null);
@@ -468,8 +390,13 @@ export default function Integrations() {
     }
     qc.invalidateQueries(['guard', 'deliveries']);
   };
-  const saveTable = (table, recipients) => act((actor) => guardAPI.saveTableRecipients(table, actor, recipients),
-    { success: `Recipients for ${table} saved`, refreshAlso: ['integrations'] });
+  const saveTables = useCallback(async (tables) => {
+    const out = await act((actor) => guardAPI.saveTableRecipients(actor, tables),
+      { success: `Recipients saved for ${Object.keys(tables).length === 1 ? Object.keys(tables)[0] : `${Object.keys(tables).length} tables`}` });
+    if (out) qc.setQueryData(['guard', 'integrations'], (old) => ({ ...old, tables: out.tables }));
+    return out;
+  }, [act, qc]);
+  const email = dests.find((d) => d.name === 'email');
 
   const labels = Object.fromEntries(dests.map((d) => [d.name, d.label]));
   const eventLabels = Object.fromEntries((data?.events || []).map((e) => [e.key, e.label]));
@@ -477,7 +404,7 @@ export default function Integrations() {
   return (
     <>
       <PageHeader title="Integrations"
-        subtitle={limits ? `Where Guard sends alerts, digests, reported issues and Claude review. Each finding is sent at most once per destination in ${limits.quiet_days} days (regressions after a day), alerts are capped at ${limits.daily_cap} a day per destination, and failed sends retry ${limits.max_attempts} times.`
+        subtitle={limits ? `Where Guard sends alerts, digests, reported issues and Claude review. Each finding is sent at most once per destination in ${limits.quiet_days} days (regressions after a day), alerts are capped at ${limits.daily_cap} a day per destination, and failed sends retry ${limits.max_attempts} times. For email, both limits count per person.`
           : 'Where Guard sends alerts, digests, reported issues and Claude review.'} />
       {error && <ErrorState error={error} onRetry={refetch} what="integrations" />}
       {isLoading && <Panel><RowsSkeleton rows={6} /></Panel>}
@@ -485,9 +412,15 @@ export default function Integrations() {
         {dests.filter((d) => drafts[d.name]).map((d) => (
           <DestinationCard key={d.name} d={d} events={data.events} draft={drafts[d.name]} saving={saving === d.name}
             setDraft={(v) => setDrafts((all) => ({ ...all, [d.name]: v }))} onSave={() => save(d)} onTest={() => test(d)}
-            test={tests[d.name]} legacy={data.legacy_tables} onSaveTable={saveTable} />
+            test={tests[d.name]} />
         ))}
       </Stack>
+      {data?.tables && email && (
+        <Box sx={{ mt: 2 }}>
+          <EmailRouting tables={data.tables} shared={email.target.recipients || []} onSave={saveTables}
+            onDirtyChange={setRoutingDirty} />
+        </Box>
+      )}
       {data && <Deliveries labels={labels} eventLabels={eventLabels} />}
     </>
   );

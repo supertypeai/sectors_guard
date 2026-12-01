@@ -161,6 +161,27 @@ export const SearchField = forwardRef(({ value, onChange, placeholder, width = 2
     }} />
 ));
 
+export function Segmented({ value, options, onChange, disabled }) {
+  return (
+    <Box role="radiogroup" sx={{ display: 'inline-flex', p: '3px', gap: '2px', borderRadius: '10px', bgcolor: fd.muted,
+      opacity: disabled ? 0.55 : 1 }}>
+      {options.map(([v, label, Icon]) => {
+        const on = v === value;
+        return (
+          <ButtonBase key={v} role="radio" aria-checked={on} disabled={disabled} onClick={() => onChange(v)}
+            sx={{ height: 28, px: 1.25, gap: 0.75, borderRadius: '7px', fontSize: 12.5, fontWeight: on ? 600 : 500,
+              color: on ? fd.fg : fd.mutedFg, bgcolor: on ? fd.card : 'transparent',
+              boxShadow: on ? '0 1px 2px rgba(35,31,26,0.12), 0 0 0 1px rgba(35,31,26,0.06)' : 'none',
+              transition: 'background-color 120ms ease-out, color 120ms ease-out',
+              '&:active': { scale: '0.96' }, '&.Mui-focusVisible': { outline: `2px solid ${fd.primary}`, outlineOffset: 1 } }}>
+            {Icon && <Icon sx={{ fontSize: 16 }} />}{label}
+          </ButtonBase>
+        );
+      })}
+    </Box>
+  );
+}
+
 export const chipSx = (on) => ({
   height: 32, px: 1.25, gap: 0.75, borderRadius: '8px', fontSize: 12.5, fontWeight: 500, whiteSpace: 'nowrap',
   border: `1px ${on ? 'solid' : 'dashed'} ${on ? fd.primary : fd.border}`,
