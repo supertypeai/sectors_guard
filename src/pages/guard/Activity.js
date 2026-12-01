@@ -88,7 +88,12 @@ export default function Activity() {
 
   const exportCsv = async () => {
     try {
-      const { events } = await guardAPI.activity({ ...filters, limit: 1000, offset: 0 });
+      const events = [];
+      for (let total = Infinity; events.length < total;) {
+        const page = await guardAPI.activity({ ...filters, limit: 1000, offset: events.length });
+        events.push(...page.events);
+        total = page.events.length ? page.total : events.length;
+      }
       const rows = [['at', 'actor', 'action', 'target', 'check', 'summary', 'fingerprints'],
         ...events.map((e) => [e.at, e.actor, e.action, e.target, e.check_name, e.summary, (e.fingerprints || []).join(' ')])];
       const url = URL.createObjectURL(new Blob([rows.map((r) => r.map(csvCell).join(',')).join('\n')], { type: 'text/csv' }));

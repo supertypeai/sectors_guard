@@ -230,7 +230,7 @@ function CheckFindings() {
   const base = { source: 'checks', view: p.view, severity: p.severity.join(',') || undefined, target: p.target.join(',') || undefined,
     check: p.check || undefined, q: p.q || undefined };
   const groups = useQuery(['guard', 'groups', base, p.by], () => guardAPI.groups({ ...base, by: p.by }),
-    { keepPreviousData: true, refetchInterval: 60000 });
+    { keepPreviousData: true, refetchInterval: 300000 });
   const data = groups.data;
   const filterKey = JSON.stringify([base, p.by]);
   useEffect(() => { setSelected({}); setFocus(null); }, [filterKey]);
