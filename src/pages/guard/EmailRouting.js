@@ -6,8 +6,9 @@ import {
   Autocomplete, Box, Button, ButtonBase, Checkbox, Chip, CircularProgress, IconButton, MenuItem, Select, Stack,
   TextField, Tooltip, Typography,
 } from '@mui/material';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { plural } from '../../guard/format';
+import { useDraft } from '../../guard/useUnsaved';
 import { chipSx, EmptyState, Mono, NoMatches, Panel, SearchField, Segmented } from '../../guard/ui';
 import { fd, tone } from '../../theme';
 
@@ -217,20 +218,13 @@ function AddPerson({ people, tables, onAdd }) {
 
 export default function EmailRouting({ tables, shared, onSave, onDirtyChange }) {
   const server = useMemo(() => Object.fromEntries(tables.map((t) => [t.table, t.recipients])), [tables]);
-  const [draft, setDraft] = useState(server);
+  const [draft, setDraft] = useDraft(server, sameList);
   const [view, setView] = useState('people');
   const [find, setFind] = useState('');
   const [filter, setFilter] = useState('all');
   const [selected, setSelected] = useState(new Set());
   const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState(null);
-  const last = useRef(server);
-
-  useEffect(() => {
-    setDraft((prev) => Object.fromEntries(Object.entries(server).map(([t, list]) => (
-      [t, prev[t] && !sameList(prev[t], last.current[t]) ? prev[t] : list]))));
-    last.current = server;
-  }, [server]);
 
   const changed = tables.filter((t) => !sameList(draft[t.table], t.recipients));
   const invalid = changed.some((t) => (draft[t.table] || []).some((e) => !EMAIL.test(e)));
@@ -278,8 +272,9 @@ export default function EmailRouting({ tables, shared, onSave, onDirtyChange }) 
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography variant="h3">Who gets which tables</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, maxWidth: 720, textWrap: 'pretty' }}>
-            Alerts, Claude review, reported issues and the daily digest go to the people on each finding&apos;s table, one
-            email per person per run. Tables with nobody fall back to the shared list. Legacy validator emails use the same lists.
+            Alerts, Claude review and reported issues go to the people on each finding&apos;s table, one email per person
+            per run, and each person&apos;s daily digest covers only their tables. Tables with nobody fall back to the shared
+            list, which also gets the full digest. Legacy validator emails use the same lists.
           </Typography>
         </Box>
         <Segmented value={view} onChange={(v) => { setView(v); setSelected(new Set()); }}

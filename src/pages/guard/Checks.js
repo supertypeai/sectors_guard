@@ -1,14 +1,15 @@
 import {
   Box, Button, ButtonBase, MenuItem, Skeleton, Stack, Switch, TextField, ToggleButton, ToggleButtonGroup, Typography,
 } from '@mui/material';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from 'react-query';
-import { Link as RouterLink } from 'react-router-dom';
 import { toast } from 'sonner';
 import { errorText, plural, schedule } from '../../guard/format';
 import { useManifest, useOverview } from '../../guard/queries';
 import RunNowButton from '../../guard/RunNowButton';
 import { useGuardStore } from '../../guard/store';
+import useGo from '../../guard/useGo';
+import { useLeaveGuard } from '../../guard/useUnsaved';
 import useUrlParams from '../../guard/useUrlParams';
 import {
   ErrorState, GroupIcon, groupOf, GROUPS, KV, Mono, PageHeader, Panel, RelTime, STATUS, StatusBadge, TierBadge,
@@ -106,13 +107,14 @@ function CheckCard({ target, check, settings, reads, draft, errors, onChange: em
 function RecentChanges({ target }) {
   const params = { action: 'setting', target: target === LEGACY ? undefined : target, limit: 8 };
   const { data } = useQuery(['guard', 'activity', params], () => guardAPI.activity(params));
+  const navigate = useGo();
   if (!data?.events.length) return null;
   return (
     <Panel sx={{ p: 2, mt: 2 }}>
       <Stack direction="row" alignItems="baseline" sx={{ mb: 1 }}>
         <Typography variant="subtitle1" sx={{ flex: 1 }}>Recent changes</Typography>
-        <Button component={RouterLink} size="small" variant="text"
-          to={`/activity?action=setting${params.target ? `&target=${target}` : ''}`}>All changes</Button>
+        <Button size="small" variant="text"
+          onClick={() => navigate(`/activity?action=setting${params.target ? `&target=${target}` : ''}`)}>All changes</Button>
       </Stack>
       {data.events.map((e) => (
         <Stack key={e.id} direction="row" spacing={1.5} sx={{ py: 0.75, borderTop: `1px solid ${fd.borderSoft}` }}>
@@ -131,10 +133,10 @@ export default function Checks() {
   const overview = useOverview();
   const qc = useQueryClient();
   const askActor = useGuardStore((s) => s.askActor);
+  const navigate = useGo();
   const [draft, setDraft] = useState({});
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
-  const setLeaveGuard = useGuardStore((s) => s.setLeaveGuard);
 
   const targets = useMemo(() => manifest.data?.targets || [], [manifest.data]);
   const current = p.target || targets[0]?.name || '';
@@ -146,16 +148,7 @@ export default function Checks() {
     [overview.data]);
   const dirty = Object.keys(draft).length;
 
-  useEffect(() => {
-    if (!dirty) return undefined;
-    const warn = (e) => { e.preventDefault(); e.returnValue = ''; };
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
-  useEffect(() => {
-    setLeaveGuard(dirty ? 'checks' : null);
-    return () => setLeaveGuard(null);
-  }, [dirty, setLeaveGuard]);
+  useLeaveGuard(dirty > 0, 'checks');
 
   const change = (target, check, name, value, original) => {
     const id = idOf(target, check, name);
@@ -267,7 +260,7 @@ export default function Checks() {
                     lastRun[t.name] && ['Last run', (
                       <Stack key="lr" direction="row" spacing={1} alignItems="center">
                         <StatusBadge status={lastRun[t.name].status} /><RelTime ts={lastRun[t.name].started_at} />
-                        <Button component={RouterLink} to={`/runs?target=${t.name}`} size="small" variant="text">All runs</Button>
+                        <Button onClick={() => navigate(`/runs?target=${t.name}`)} size="small" variant="text">All runs</Button>
                       </Stack>
                     )],
                   ]} />

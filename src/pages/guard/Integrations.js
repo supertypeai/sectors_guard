@@ -6,11 +6,12 @@ import {
   Box, Button, ButtonBase, Checkbox, CircularProgress, MenuItem, Select,
   Stack, Switch, Table, TableBody, TableCell, TableHead, TableRow, Tooltip, Typography,
 } from '@mui/material';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from 'react-query';
 import { errorText, fullTime } from '../../guard/format';
 import { useGuardStore } from '../../guard/store';
 import useAct from '../../guard/useAct';
+import { useDraft, useLeaveGuard } from '../../guard/useUnsaved';
 import {
   chipSx, EmptyState, ErrorState, Pager, PageHeader, Panel, Pill, RelTime, RowsSkeleton, Segmented,
 } from '../../guard/ui';
@@ -190,7 +191,7 @@ function DestinationCard({ d, events, draft, setDraft, onSave, onTest, test, sav
           {d.name === 'email' && (
             <>
               <Field label="Shared list" hint={recipients.length
-                ? 'Gets findings on tables with nobody assigned, Guard health and tests'
+                ? 'Gets the full daily digest, findings on tables with nobody assigned, Guard health and tests'
                 : 'Empty: tables with nobody assigned, Guard health and tests are not emailed'}>
                 <Recipients value={recipients} onChange={(v) => setTarget({ recipients: v })} />
               </Field>
@@ -342,27 +343,14 @@ function Deliveries({ labels, eventLabels }) {
 export default function Integrations() {
   const qc = useQueryClient();
   const act = useAct();
-  const setLeaveGuard = useGuardStore((s) => s.setLeaveGuard);
   const { data, isLoading, error, refetch } = useQuery(['guard', 'integrations'], guardAPI.integrations, { staleTime: 30000 });
-  const [drafts, setDrafts] = useState({});
   const [tests, setTests] = useState({});
   const [saving, setSaving] = useState(null);
   const dests = useMemo(() => data?.destinations || [], [data]);
-
-  const server = useRef({});
-  useEffect(() => {
-    setDrafts((prev) => Object.fromEntries(dests.map((d) => {
-      const kept = prev[d.name] && !same(prev[d.name], server.current[d.name]);
-      return [d.name, kept ? prev[d.name] : pick(d)];
-    })));
-    server.current = Object.fromEntries(dests.map((d) => [d.name, pick(d)]));
-  }, [dests]);
+  const [drafts, setDrafts] = useDraft(useMemo(() => Object.fromEntries(dests.map((d) => [d.name, pick(d)])), [dests]), same);
   const [routingDirty, setRoutingDirty] = useState(false);
   const dirty = routingDirty || dests.some((d) => drafts[d.name] && !same(pick(d), drafts[d.name]));
-  useEffect(() => {
-    setLeaveGuard(dirty ? 'integrations' : null);
-    return () => setLeaveGuard(null);
-  }, [dirty, setLeaveGuard]);
+  useLeaveGuard(dirty, 'integrations');
 
   const refresh = () => qc.invalidateQueries(['guard', 'integrations']);
   const save = async (d) => {
@@ -373,7 +361,6 @@ export default function Integrations() {
       { success: `${d.label} settings saved`, refreshAlso: ['integrations'] });
     setSaving(null);
     if (out) {
-      server.current = { ...server.current, [d.name]: pick(out) };
       setDrafts((all) => ({ ...all, [d.name]: pick(out) }));
       refresh();
     }
