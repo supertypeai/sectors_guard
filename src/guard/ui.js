@@ -34,7 +34,7 @@ export const GROUPS = {
   stock_page: ['Stock page', DashboardOutlined, ['stock_page', 'sgx_stock_page', 'company_text']],
   financials: ['Financials', AccountBalanceOutlined,
     ['financials_annual', 'financials_quarterly', 'financial_sources', 'website_financials']],
-  pipeline: ['Pipeline', HubOutlined, ['pipeline_health', 'derived_freshness']],
+  pipeline: ['Pipeline', HubOutlined, ['pipeline_health', 'github_actions', 'derived_freshness']],
 };
 const OTHER = ['Other', CategoryOutlined, []];
 const GENERAL = ['General', CategoryOutlined, []];
