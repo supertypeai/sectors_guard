@@ -40,8 +40,7 @@ const RESULT = {
   success: 'Passed', failure: 'Failed', cancelled: 'Cancelled', skipped: 'Skipped', timed_out: 'Timed out',
   startup_failure: 'Failed to start', action_required: 'Waiting for approval', neutral: 'Neutral',
 };
-const DEFAULTS = { scope: 'ingestion', status: [], origin: [], schedule: 'all', q: '' };
-const SCOPES = [['ingestion', 'Ingestion'], ['other', 'Other'], ['all', 'All']];
+const DEFAULTS = { status: [], origin: [], schedule: 'all', q: '' };
 
 const statusOf = (w) => w.problems[0]?.[0] || 'ok';
 
@@ -93,11 +92,6 @@ function Row({ w, org }) {
               borderRadius: '5px', fontSize: 11, fontWeight: 600, color: w.origin === 'discovered' ? fd.primary : fd.mutedFg,
               boxShadow: `inset 0 0 0 1px ${w.origin === 'discovered' ? fd.primary : fd.border}` }}>{origin}</Box>
           </Tooltip>
-          {!w.ingestion && (
-            <Tooltip title="Not a data ingestion workflow, so it never creates a finding or email">
-              <Box component="span" sx={{ fontSize: 11, color: fd.subtle, whiteSpace: 'nowrap' }}>Not alerting</Box>
-            </Tooltip>
-          )}
         </Stack>
         <Link href={`https://github.com/${w.owner}/${w.repo}/actions`} target="_blank" rel="noreferrer" underline="hover"
           sx={{ fontSize: 12.5, color: fd.mutedFg }}>
@@ -156,10 +150,9 @@ export default function Actions() {
   const { data, isLoading, error, refetch } = useQuery(['guard', 'github-actions'], guardAPI.githubActions,
     { refetchInterval: 300000, staleTime: 60000 });
 
-  const all = useMemo(() => (data?.workflows || []).filter((w) => p.scope === 'all'
-    || w.ingestion === (p.scope === 'ingestion')).sort((a, b) => (
+  const all = useMemo(() => [...(data?.workflows || [])].sort((a, b) => (
     ORDER.indexOf(statusOf(a)) - ORDER.indexOf(statusOf(b)) || a.repo.localeCompare(b.repo)
-    || a.file.localeCompare(b.file))), [data, p.scope]);
+    || a.file.localeCompare(b.file))), [data]);
   const counts = useMemo(() => all.reduce((c, w) => ({ ...c, [statusOf(w)]: (c[statusOf(w)] || 0) + 1 }), {}), [all]);
   const shown = all.filter((w) => (!p.status.length || p.status.includes(statusOf(w)))
     && (!p.origin.length || p.origin.includes(w.origin))
@@ -172,8 +165,8 @@ export default function Actions() {
   const pick = (s) => set({ status: p.status.length === 1 && p.status[0] === s ? [] : [s] });
 
   const subtitle = data?.checked_at
-    ? `Workflows across ${data.org}, checked every hour · last checked ${relTime(data.checked_at)}`
-    : 'Workflows across the org and the workflows sheet, checked every hour';
+    ? `Data ingestion workflows across ${data.org}, checked every hour · last checked ${relTime(data.checked_at)}`
+    : 'Data ingestion workflows from the org and the workflows sheet, checked every hour';
 
   return (
     <>
@@ -195,13 +188,6 @@ export default function Actions() {
       )}
       {data?.workflows.length > 0 && (
         <>
-          <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ mb: 1.5, gap: 1, alignItems: { sm: 'center' } }}>
-            <Segmented value={p.scope} onChange={(v) => set({ scope: v })} options={SCOPES} />
-            <Typography variant="caption" sx={{ color: fd.subtle }}>
-              {p.scope === 'other' ? 'Shown for reference; these never create findings or emails'
-                : 'Ingestion: workflows in the sheet, plus scheduled data workflows found in the org'}
-            </Typography>
-          </Stack>
           <Summary counts={counts} active={p.status} onPick={pick} />
           <Stack direction="row" sx={{ mb: 1.5, gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
             <SearchField value={text} onChange={setText} placeholder="Search repo or workflow" width={{ xs: '100%', sm: 260 }}

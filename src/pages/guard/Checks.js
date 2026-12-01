@@ -34,8 +34,8 @@ function Field({ name, spec, value, dirty, error, onChange }) {
         {spec.choices.map((c) => <MenuItem key={c} value={c}>{c}</MenuItem>)}
       </TextField>
     ) : spec.type === 'str' ? (
-      <TextField size="small" multiline maxRows={4} value={value} onChange={(e) => onChange(e.target.value)}
-        sx={{ width: { xs: '100%', sm: 360 } }} />
+      <TextField size="small" multiline maxRows={4} value={value} error={!!error} onChange={(e) => onChange(e.target.value)}
+        placeholder={spec.default === '' ? 'Empty' : undefined} sx={{ width: { xs: '100%', sm: 360 } }} />
     ) : (
       <TextField size="small" type="number" value={value} error={!!error} onChange={(e) => onChange(parse(spec, e.target.value))}
         inputProps={{ min: spec.min ?? undefined, max: spec.max ?? undefined, step: spec.type === 'int' ? 1 : 'any' }}
@@ -46,7 +46,7 @@ function Field({ name, spec, value, dirty, error, onChange }) {
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Mono sx={{ fontSize: 13 }}>{name}</Mono>
         <Typography variant="caption" sx={{ display: 'block', color: error ? fd.danger : dirty ? fd.warnInk : fd.subtle }}>
-          {error || [dirty && `was ${show(spec.value)}`, `default ${show(spec.default)}`,
+          {error || [spec.help, dirty && `was ${show(spec.value) || 'empty'}`, spec.default !== '' && `default ${show(spec.default)}`,
             spec.min != null && `${spec.min} – ${spec.max}`].filter(Boolean).join(' · ')}
         </Typography>
       </Box>
