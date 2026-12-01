@@ -173,6 +173,7 @@ export const guardAPI = {
   runNow: (targets, actor) => data(api.post('/guard/run', { targets, actor })),
   runs: (params) => data(api.get('/guard/runs', { params })),
   run: (id) => data(api.get(`/guard/runs/${id}`)),
+  githubActions: () => data(api.get('/guard/github-actions')),
   exceptions: () => data(api.get('/guard/exceptions')),
   previewException: (params) => data(api.get('/guard/exceptions/preview', { params })),
   addException: (body) => data(api.post('/guard/exceptions', body)),
