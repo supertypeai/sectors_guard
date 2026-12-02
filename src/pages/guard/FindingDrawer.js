@@ -5,6 +5,7 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from 'react-query';
 import { fullTime, wib, dayLabel, REPORTED } from '../../guard/format';
+import { FixIn } from '../../guard/lineage';
 import SnoozeDialog from '../../guard/SnoozeDialog';
 import useAct, { useBulk } from '../../guard/useAct';
 import {
@@ -161,6 +162,7 @@ export default function FindingDrawer({ fp, onClose, onMarkExpected, onOpen }) {
                 {onMarkExpected && <Button variant="text" size="small" onClick={() => onMarkExpected(f)}>Mark expected…</Button>}
               </Stack>
             </Box>
+            <FixIn source={f.source} />
             {f.review && <ClaudeNote fp={f.fingerprint} note={f.review} />}
             <Box>
               <Typography variant="overline" color="text.secondary">Details</Typography>
