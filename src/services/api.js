@@ -174,6 +174,7 @@ export const guardAPI = {
   runs: (params) => data(api.get('/guard/runs', { params })),
   run: (id) => data(api.get(`/guard/runs/${id}`)),
   githubActions: () => data(api.get('/guard/github-actions')),
+  lineage: () => data(api.get('/guard/lineage')),
   exceptions: () => data(api.get('/guard/exceptions')),
   previewException: (params) => data(api.get('/guard/exceptions/preview', { params })),
   addException: (body) => data(api.post('/guard/exceptions', body)),

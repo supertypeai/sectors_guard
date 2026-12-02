@@ -1,6 +1,6 @@
 import {
-  AutoAwesome, Cable, Dns, FlagOutlined, GitHub, History, Keyboard, PlaylistAddCheck, Person, ReportGmailerrorred, Shield, Timeline,
-  Tune,
+  AutoAwesome, Cable, Dns, FlagOutlined, GitHub, History, Hub, Keyboard, PlaylistAddCheck, Person, ReportGmailerrorred, Shield,
+  Timeline, Tune,
 } from '@mui/icons-material';
 import { Box, Dialog, DialogContent, DialogTitle, GlobalStyles, Stack, Typography } from '@mui/material';
 import { Command } from 'cmdk';
@@ -18,6 +18,7 @@ export const PAGES = [
   { path: '/overview', label: 'Overview', key: 'o', icon: Dns, section: 'Monitor' },
   { path: '/findings', label: 'Findings', key: 'f', icon: PlaylistAddCheck, section: 'Monitor' },
   { path: '/actions', label: 'GitHub Actions', key: 'w', icon: GitHub, section: 'Monitor' },
+  { path: '/sources', label: 'Data sources', key: 'd', icon: Hub, section: 'Monitor' },
   { path: '/checks', label: 'Checks', key: 'c', icon: Tune, section: 'Rules' },
   { path: '/exceptions', label: 'Exceptions', key: 'e', icon: Shield, section: 'Rules' },
   { path: '/runs', label: 'Runs', key: 'r', icon: History, section: 'History' },

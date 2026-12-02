@@ -21,6 +21,7 @@ import Findings from './pages/guard/Findings';
 import Integrations from './pages/guard/Integrations';
 import Overview from './pages/guard/Overview';
 import Runs from './pages/guard/Runs';
+import Sources from './pages/guard/Sources';
 import RPCValidation from './pages/RPCValidation';
 import ValidationResults from './pages/ValidationResults';
 import Visualization from './pages/Visualization';
@@ -30,6 +31,7 @@ import { fd } from './theme';
 
 const ROUTES = [
   ['/overview', Overview], ['/findings', Findings], ['/checks', Checks], ['/runs', Runs], ['/actions', Actions],
+  ['/sources', Sources],
   ['/exceptions', Exceptions], ['/activity', Activity], ['/claude', Claude], ['/dashboard', Dashboard],
   ['/integrations', Integrations], ['/validation-results', ValidationResults],
   ['/visualization', Visualization], ['/workflows', Workflows], ['/rpc-validation', RPCValidation],

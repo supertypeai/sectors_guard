@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from 'react-query';
 import { fullTime, wib, dayLabel, REPORTED } from '../../guard/format';
 import SnoozeDialog from '../../guard/SnoozeDialog';
+import { SourceList } from '../../guard/sources';
 import useAct, { useBulk } from '../../guard/useAct';
 import {
   CopyChip, ErrorState, KV, Mono, Pill, RelTime, ReportedBadge, StateChip, STATES, StatusBadge, stateOf, TargetLabel,
@@ -177,6 +178,7 @@ export default function FindingDrawer({ fp, onClose, onMarkExpected, onOpen }) {
                 ['Fingerprint', <CopyChip key="fp" text={f.fingerprint} label={f.fingerprint.slice(0, 16)} />],
               ]} />
             </Box>
+            <SourceList sources={data.sources} />
             <Related rows={data.related} onOpen={onOpen} />
             <Box>
               <Typography variant="overline" color="text.secondary">History and comments</Typography>

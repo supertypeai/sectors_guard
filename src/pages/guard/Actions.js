@@ -9,6 +9,7 @@ import { Link as RouterLink } from 'react-router-dom';
 import { describeCron } from '../../guard/cron';
 import { findingPath, plural, relTime } from '../../guard/format';
 import { useSearchText } from '../../guard/queries';
+import { OffGithub } from '../../guard/sources';
 import useUrlParams from '../../guard/useUrlParams';
 import {
   EmptyState, ErrorState, FilterMenu, Mono, NoMatches, PageHeader, Panel, Pill, RelTime, RowsSkeleton, SearchField,
@@ -238,6 +239,15 @@ export default function Actions() {
             {`Showing ${shown.length} of ${plural(all.length, 'workflow')}`}
           </Typography>}
         </>
+      )}
+      {data?.off_github?.length > 0 && (
+        <Box sx={{ mt: 2 }}>
+          <OffGithub writers={data.off_github} title="Ingestion outside GitHub Actions" />
+          <Link component={RouterLink} to="/sources" underline="hover"
+            sx={{ display: 'inline-block', mt: 1, fontSize: 12.5, color: fd.primary, fontWeight: 600 }}>
+            See where every table comes from
+          </Link>
+        </Box>
       )}
     </>
   );
