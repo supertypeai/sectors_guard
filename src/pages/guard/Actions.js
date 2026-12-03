@@ -41,7 +41,7 @@ const RESULT = {
   success: 'Passed', failure: 'Failed', cancelled: 'Cancelled', skipped: 'Skipped', timed_out: 'Timed out',
   startup_failure: 'Failed to start', action_required: 'Waiting for approval', neutral: 'Neutral',
 };
-const RUNS_ELSEWHERE = { Dagu: 'check the Dagu log', 'API on Fly': 'check the Fly logs', 'run by hand': 'ask its owner' };
+const RUNS_ELSEWHERE = { Dagu: 'check the Dagu log', 'API on Fly': 'check the Fly logs', 'no schedule found': 'ask its owner' };
 const DEFAULTS = { status: [], origin: [], schedule: 'all', q: '' };
 
 const statusOf = (w) => w.problems[0]?.[0] || 'ok';

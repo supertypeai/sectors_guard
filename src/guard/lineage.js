@@ -12,7 +12,7 @@ const KIND = {
   'cron-job.org': ['warn', null, 'Triggered from cron-job.org, so GitHub has no schedule to check'],
   Dagu: ['warn', null, 'Runs on Dagu, outside GitHub Actions'],
   'API on Fly': ['warn', null, 'Written by an API on Fly when articles are submitted'],
-  'run by hand': ['warn', null, 'No schedule anywhere; someone runs it when needed'],
+  'no schedule found': ['warn', null, 'No cron in GitHub, Dagu or cron-job.org; it may only run when started by hand'],
 };
 
 export const repoUrl = (repo) => `https://github.com/${ORG}/${repo}`;
