@@ -1,6 +1,6 @@
 import {
   CancelOutlined, CheckCircleOutline, HelpOutline, KeyboardArrowDown, KeyboardArrowRight, OpenInNew,
-  PauseCircleOutline, ScheduleOutlined,
+  PauseCircleOutline, ScheduleOutlined, VisibilityOffOutlined,
 } from '@mui/icons-material';
 import { Box, Button, ButtonBase, Link, Stack, Tooltip, Typography } from '@mui/material';
 import { useMemo, useState } from 'react';
@@ -8,6 +8,7 @@ import { useQuery } from 'react-query';
 import { Link as RouterLink } from 'react-router-dom';
 import { describeCron } from '../../guard/cron';
 import { findingPath, plural, relTime } from '../../guard/format';
+import { onGitHub, repoUrl, RunsOn, TableList, workflowUrl } from '../../guard/lineage';
 import { useSearchText } from '../../guard/queries';
 import useUrlParams from '../../guard/useUrlParams';
 import {
@@ -40,9 +41,11 @@ const RESULT = {
   success: 'Passed', failure: 'Failed', cancelled: 'Cancelled', skipped: 'Skipped', timed_out: 'Timed out',
   startup_failure: 'Failed to start', action_required: 'Waiting for approval', neutral: 'Neutral',
 };
+const RUNS_ELSEWHERE = { Dagu: 'check the Dagu log', 'API on Fly': 'check the Fly logs', 'no schedule found': 'ask its owner' };
 const DEFAULTS = { status: [], origin: [], schedule: 'all', q: '' };
 
 const statusOf = (w) => w.problems[0]?.[0] || 'ok';
+const matches = (q, ...fields) => !q || fields.flat().filter(Boolean).join(' ').toLowerCase().includes(q.toLowerCase());
 
 function RunCell({ run }) {
   if (!run) return <Typography variant="body2" sx={{ color: fd.subtle }}>No recent runs</Typography>;
@@ -106,6 +109,7 @@ function Row({ w, org }) {
           sx={{ fontSize: 12.5, color: fd.mutedFg }}>
           {w.owner === org ? w.repo : `${w.owner}/${w.repo}`}
         </Link>
+        <TableList tables={w.writes} />
         {status !== 'ok' && (
           <Typography variant="body2" sx={{ color: tone(name).fg, fontSize: 12.5, mt: 0.25 }}>
             {w.problems.map(([kind]) => NOTE[kind]).join(' · ')}
@@ -124,6 +128,44 @@ function Row({ w, org }) {
         )}
       </Box>
     </Box>
+  );
+}
+
+function Unscheduled({ rows }) {
+  return (
+    <Panel>
+      <Box sx={{ px: 2, pt: 1.5, pb: 1.25, borderBottom: `1px solid ${fd.borderSoft}` }}>
+        <Stack direction="row" spacing={1} alignItems="center">
+          <VisibilityOffOutlined sx={{ fontSize: 18, color: fd.warnInk }} />
+          <Typography variant="subtitle1">{`Not on a GitHub schedule · ${rows.length}`}</Typography>
+        </Stack>
+        <Typography variant="body2" sx={{ color: fd.mutedFg, mt: 0.25 }}>
+          These pipelines write tables Guard checks, but run outside GitHub's scheduler. A missed run here never raises
+          an alert; it only shows up later as stale data.
+        </Typography>
+      </Box>
+      {rows.map((b) => (
+        <Box key={b.label} sx={{ display: 'grid', alignItems: 'center', columnGap: 2, rowGap: 0.75, px: 2, py: 1.25,
+          gridTemplateColumns: { xs: '1fr', md: '128px minmax(0, 2fr) minmax(0, 2.1fr) minmax(0, 1.2fr) 132px' },
+          borderBottom: `1px solid ${fd.borderSoft}`, '&:last-of-type': { borderBottom: 0 } }}>
+          <Box><RunsOn value={b.runs_on} /></Box>
+          <Box sx={{ minWidth: 0 }}>
+            {b.workflows.length ? (
+              <Link href={workflowUrl(b, b.workflows[0])} target="_blank" rel="noreferrer" underline="hover"
+                sx={{ display: 'block', fontFamily: fd.mono, fontSize: 13, fontWeight: 600, color: fd.fg }}>{b.workflows[0]}</Link>
+            ) : <Mono sx={{ fontSize: 13, fontWeight: 600 }}>{b.repo}</Mono>}
+            <Link href={repoUrl(b.repo)} target="_blank" rel="noreferrer" underline="hover"
+              sx={{ display: 'block', fontSize: 12.5, color: fd.mutedFg }}>{b.repo}</Link>
+          </Box>
+          <TableList tables={b.tables} />
+          <Box>
+            {onGitHub(b) ? <RunCell run={b.last_run} />
+              : <Typography variant="body2" sx={{ color: fd.subtle }}>{`No GitHub runs: ${RUNS_ELSEWHERE[b.runs_on]}`}</Typography>}
+          </Box>
+          <Box />
+        </Box>
+      ))}
+    </Panel>
   );
 }
 
@@ -167,7 +209,9 @@ export default function Actions() {
   const shown = all.filter((w) => (!p.status.length || p.status.includes(statusOf(w)))
     && (!p.origin.length || p.origin.includes(w.origin))
     && (p.schedule === 'all' || (p.schedule === 'scheduled') === ((w.crons || []).length > 0))
-    && (!p.q || `${w.repo}/${w.file}`.toLowerCase().includes(p.q.toLowerCase())));
+    && matches(p.q, w.repo, w.file, w.writes));
+  const blind = (data?.unscheduled || []).filter((b) => !p.status.length && !p.origin.length
+    && p.schedule !== 'scheduled' && matches(p.q, b.repo, ...b.workflows, b.tables));
   const problems = shown.filter((w) => statusOf(w) !== 'ok');
   const healthy = shown.filter((w) => statusOf(w) === 'ok');
   const filtered = p.status.length || p.origin.length || p.schedule !== 'all' || p.q;
@@ -200,7 +244,7 @@ export default function Actions() {
         <>
           <Summary counts={counts} active={p.status} onPick={pick} />
           <Stack direction="row" sx={{ mb: 1.5, gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
-            <SearchField value={text} onChange={setText} placeholder="Search repo or workflow" width={{ xs: '100%', sm: 260 }}
+            <SearchField value={text} onChange={setText} placeholder="Search repo, workflow or table" width={{ xs: '100%', sm: 280 }}
               hint="" />
             <FilterMenu label="Status" value={p.status} onChange={(v) => set({ status: v })}
               options={ORDER.map((s) => ({ value: s, label: STATUS[s][0], count: counts[s] || 0 }))} />
@@ -209,7 +253,7 @@ export default function Actions() {
             <Segmented value={p.schedule} onChange={(v) => set({ schedule: v })}
               options={[['all', 'All'], ['scheduled', 'Scheduled'], ['unscheduled', 'Not scheduled']]} />
           </Stack>
-          {!shown.length ? (
+          {!shown.length && !blind.length ? (
             <Panel><NoMatches what="workflows" onClear={() => { setText(''); set({ status: [], origin: [], schedule: 'all', q: '' }); }} /></Panel>
           ) : (
             <Stack spacing={2}>
@@ -221,6 +265,7 @@ export default function Actions() {
                   {problems.map((w) => <Row key={`${w.owner}/${w.repo}/${w.file}`} w={w} org={data.org} />)}
                 </Panel>
               )}
+              {blind.length > 0 && <Unscheduled rows={blind} />}
               {healthy.length > 0 && (
                 <Panel>
                   <Button fullWidth onClick={() => setShowHealthy(!openHealthy)} disabled={!problems.length}

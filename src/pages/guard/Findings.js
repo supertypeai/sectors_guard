@@ -12,6 +12,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import ExceptionDrawer from '../../guard/ExceptionDrawer';
 import { keyLabel, plural, REPORTED, REPORTED_PATH } from '../../guard/format';
 import { useOverview, useSearchText } from '../../guard/queries';
+import { FixInChip } from '../../guard/lineage';
 import SnoozeDialog from '../../guard/SnoozeDialog';
 import { useGuardStore } from '../../guard/store';
 import { useBulk } from '../../guard/useAct';
@@ -143,6 +144,7 @@ function Group({ g, base, by, sort, collapsed, onToggle, onRows, onOpenList, ctx
           {g.new_24h > 0 && <Pill name="muted" dot={false}>{`${g.new_24h.toLocaleString()} new today`}</Pill>}
           {g.regressed > 0 && <Pill name="danger" icon={STATES.regressed[1]}>{`${g.regressed.toLocaleString()} regressed`}</Pill>}
         </ButtonBase>
+        <FixInChip source={g.source} />
         {by === 'check' && (
           <Button size="small" variant="text" onClick={onOpenList} sx={{ color: fd.mutedFg }}>Open as list</Button>
         )}
