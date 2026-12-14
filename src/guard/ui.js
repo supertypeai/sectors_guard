@@ -28,9 +28,9 @@ export const STATES = {
 };
 
 export const GROUPS = {
-  prices: ['Prices', ShowChart, ['tier1_prices', 'sgx_prices', 'idx_trading', 'filings']],
+  prices: ['Prices', ShowChart, ['tier1_prices', 'sgx_prices', 'us_prices', 'idx_trading', 'filings']],
   completeness: ['Completeness', FactCheckOutlined,
-    ['dividends', 'sgx_dividends', 'monthly_loads', 'sgx_loads', 'reporting_cadence']],
+    ['dividends', 'sgx_dividends', 'monthly_loads', 'sgx_loads', 'reporting_cadence', 'us_companies']],
   stock_page: ['Stock page', DashboardOutlined, ['stock_page', 'sgx_stock_page', 'company_text']],
   financials: ['Financials', AccountBalanceOutlined,
     ['financials_annual', 'financials_quarterly', 'financial_sources', 'website_financials']],
