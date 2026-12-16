@@ -96,16 +96,15 @@ function CommentBox({ finding }) {
 }
 
 const correctionStatus = (c) => {
-  if (c.withdrawn_at) return ['Withdrawn', 'muted'];
-  if (!c.public) return [c.exported_ref ? 'Hidden · remove it from the merged log by hand' : 'Hidden', 'muted'];
+  if (!c.public) return ['Hidden', 'muted'];
   if (c.market !== 'IDX') return [`${c.market} · no public log yet`, 'muted'];
-  return c.exported_ref ? ['In the treatment-log PR', 'primary'] : ['Goes in next Monday’s PR', 'warn'];
+  return ['Public', 'primary'];
 };
 
 function Corrections({ rows }) {
   const act = useAct();
   if (!rows?.length) return null;
-  const toggle = (c) => act((actor) => guardAPI.updateCorrection(c.id, { actor, fields: { public: !c.public } }),
+  const toggle = (c) => act(() => guardAPI.updateCorrection(c.id, { public: !c.public }),
     { success: c.public ? 'Hidden from the public log' : 'Shown on the public log' });
   return (
     <Box>
@@ -122,12 +121,9 @@ function Corrections({ rows }) {
             <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mt: 0.5 }}>
               <Typography variant="caption" color="text.secondary">{`${c.created_by} · ${c.treatment_date}`}</Typography>
               {c.source && <Link href={c.source} target="_blank" rel="noopener noreferrer" variant="caption">Source</Link>}
-              {c.exported_ref && <Link href={c.exported_ref} target="_blank" rel="noopener noreferrer" variant="caption">Pull request</Link>}
-              {!c.withdrawn_at && (
-                <Button size="small" variant="text" onClick={() => toggle(c)} sx={{ ml: 'auto !important' }}>
-                  {c.public ? 'Hide from public log' : 'Show on public log'}
-                </Button>
-              )}
+              <Button size="small" variant="text" onClick={() => toggle(c)} sx={{ ml: 'auto !important' }}>
+                {c.public ? 'Hide from public log' : 'Show on public log'}
+              </Button>
             </Stack>
           </Box>
         );
