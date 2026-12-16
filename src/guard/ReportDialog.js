@@ -5,13 +5,12 @@ import {
 import { useEffect, useState } from 'react';
 import { guardAPI } from '../services/api';
 import { fd } from '../theme';
-import { findingPath, REPORTED } from './format';
+import { findingPath, GENERAL, REPORTED } from './format';
 import { useManifest } from './queries';
 import { useGuardStore } from './store';
 import useAct from './useAct';
 import useGo from './useGo';
 
-const GENERAL = 'general';
 const blank = (target = GENERAL) => ({ target, message: '', severity: 'WARN', symbol: '', period: '', details: '' });
 
 export default function ReportDialog() {

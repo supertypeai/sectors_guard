@@ -51,6 +51,7 @@ export const durationMs = (a, b) => {
 };
 
 export const REPORTED = 'reported';
+export const GENERAL = 'general';
 export const REPORTED_PATH = '/findings?source=reported';
 export const findingPath = (fp, check) => (check === REPORTED ? `${REPORTED_PATH}&box=all&fp=${fp}`
   : `/findings?view=open&fp=${fp}`);
