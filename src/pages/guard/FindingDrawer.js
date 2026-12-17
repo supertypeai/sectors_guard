@@ -1,11 +1,12 @@
 import { AutoAwesome, Close } from '@mui/icons-material';
 import {
-  Box, Button, ButtonBase, Divider, Drawer, IconButton, MenuItem, Skeleton, Stack, TextField, Typography,
+  Box, Button, ButtonBase, Divider, Drawer, IconButton, Link, MenuItem, Skeleton, Stack, TextField, Typography,
 } from '@mui/material';
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from 'react-query';
 import { fullTime, wib, dayLabel, REPORTED } from '../../guard/format';
 import { FixIn } from '../../guard/lineage';
+import CorrectionDialog from '../../guard/CorrectionDialog';
 import SnoozeDialog from '../../guard/SnoozeDialog';
 import useAct, { useBulk } from '../../guard/useAct';
 import {
@@ -94,6 +95,43 @@ function CommentBox({ finding }) {
   );
 }
 
+const correctionStatus = (c) => {
+  if (!c.public) return ['Hidden', 'muted'];
+  if (c.market !== 'IDX') return [`${c.market} · no public log yet`, 'muted'];
+  return ['Public', 'primary'];
+};
+
+function Corrections({ rows }) {
+  const act = useAct();
+  if (!rows?.length) return null;
+  const toggle = (c) => act(() => guardAPI.updateCorrection(c.id, { public: !c.public }),
+    { success: c.public ? 'Hidden from the public log' : 'Shown on the public log' });
+  return (
+    <Box>
+      <Typography variant="overline" color="text.secondary">Data corrections</Typography>
+      {rows.map((c) => {
+        const [status, t] = correctionStatus(c);
+        return (
+          <Box key={c.id} sx={{ py: 1.25, borderTop: `1px solid ${fd.borderSoft}` }}>
+            <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.5 }}>
+              <Typography variant="body2" sx={{ fontWeight: 500, flex: 1, minWidth: 0 }}>{`${c.item} · ${c.particulars}`}</Typography>
+              <Pill name={t}>{status}</Pill>
+            </Stack>
+            <Typography variant="body2"><Mono>{c.pre_value}</Mono>{' → '}<Mono>{c.post_value}</Mono></Typography>
+            <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mt: 0.5 }}>
+              <Typography variant="caption" color="text.secondary">{`${c.created_by} · ${c.treatment_date}`}</Typography>
+              {c.source && <Link href={c.source} target="_blank" rel="noopener noreferrer" variant="caption">Source</Link>}
+              <Button size="small" variant="text" onClick={() => toggle(c)} sx={{ ml: 'auto !important' }}>
+                {c.public ? 'Hide from public log' : 'Show on public log'}
+              </Button>
+            </Stack>
+          </Box>
+        );
+      })}
+    </Box>
+  );
+}
+
 function Related({ rows, onOpen }) {
   if (!rows?.length) return null;
   return (
@@ -116,6 +154,7 @@ export default function FindingDrawer({ fp, onClose, onMarkExpected, onOpen }) {
   const bulk = useBulk();
   const [note, setNote] = useState('');
   const [snoozing, setSnoozing] = useState(false);
+  const [correcting, setCorrecting] = useState(false);
   useEffect(() => setNote(''), [fp]);
   const { data, isLoading, error, refetch } = useQuery(['guard', 'finding', fp], () => guardAPI.finding(fp),
     { enabled: !!fp });
@@ -157,6 +196,7 @@ export default function FindingDrawer({ fp, onClose, onMarkExpected, onOpen }) {
                   <>
                     <Button variant="outlined" size="small" onClick={() => setSnoozing(true)}>Snooze…</Button>
                     <Button variant="outlined" size="small" onClick={() => run('resolve', { note })}>Resolve</Button>
+                    <Button variant="outlined" size="small" onClick={() => setCorrecting(true)}>Resolve with correction…</Button>
                   </>
                 )}
                 {onMarkExpected && <Button variant="text" size="small" onClick={() => onMarkExpected(f)}>Mark expected…</Button>}
@@ -179,6 +219,7 @@ export default function FindingDrawer({ fp, onClose, onMarkExpected, onOpen }) {
                 ['Fingerprint', <CopyChip key="fp" text={f.fingerprint} label={f.fingerprint.slice(0, 16)} />],
               ]} />
             </Box>
+            <Corrections rows={data.corrections} />
             <Related rows={data.related} onOpen={onOpen} />
             <Box>
               <Typography variant="overline" color="text.secondary">History and comments</Typography>
@@ -190,6 +231,8 @@ export default function FindingDrawer({ fp, onClose, onMarkExpected, onOpen }) {
       </Box>
       <SnoozeDialog open={snoozing} onClose={() => setSnoozing(false)}
         onConfirm={(days, reason) => run('snooze', { days, note: reason })} />
+      <CorrectionDialog open={correcting} finding={f} onClose={() => setCorrecting(false)}
+        onConfirm={(correction) => run('resolve', { note, correction })} />
     </Drawer>
   );
 }
