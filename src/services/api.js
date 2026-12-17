@@ -168,6 +168,7 @@ export const guardAPI = {
   groups: (params) => data(api.get('/guard/findings/groups', { params })),
   finding: (fp) => data(api.get(`/guard/findings/${fp}`)),
   bulk: (body) => data(api.post('/guard/findings/bulk', body)),
+  corrections: (params) => data(api.get('/guard/corrections', { params })),
   updateCorrection: (id, body) => data(api.post(`/guard/corrections/${id}`, body)),
   reviewNote: (fp, actor, label) => data(api.post(`/guard/findings/${fp}/review`, { actor, label })),
   saveSetting: (body) => data(api.put('/guard/settings', body)),
