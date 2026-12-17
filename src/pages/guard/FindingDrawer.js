@@ -7,6 +7,7 @@ import { useQuery } from 'react-query';
 import { fullTime, wib, dayLabel, REPORTED } from '../../guard/format';
 import { FixIn } from '../../guard/lineage';
 import CorrectionDialog from '../../guard/CorrectionDialog';
+import { correctionStatus, useToggleCorrection } from '../../guard/corrections';
 import SnoozeDialog from '../../guard/SnoozeDialog';
 import useAct, { useBulk } from '../../guard/useAct';
 import {
@@ -95,17 +96,9 @@ function CommentBox({ finding }) {
   );
 }
 
-const correctionStatus = (c) => {
-  if (!c.public) return ['Hidden', 'muted'];
-  if (c.market !== 'IDX') return [`${c.market} · no public log yet`, 'muted'];
-  return ['Public', 'primary'];
-};
-
 function Corrections({ rows }) {
-  const act = useAct();
+  const toggle = useToggleCorrection();
   if (!rows?.length) return null;
-  const toggle = (c) => act(() => guardAPI.updateCorrection(c.id, { public: !c.public }),
-    { success: c.public ? 'Hidden from the public log' : 'Shown on the public log' });
   return (
     <Box>
       <Typography variant="overline" color="text.secondary">Data corrections</Typography>

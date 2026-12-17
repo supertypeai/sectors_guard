@@ -1,5 +1,5 @@
 import {
-  AutoAwesome, Cable, Dns, FlagOutlined, GitHub, History, Keyboard, PlaylistAddCheck, Person, ReportGmailerrorred, Shield, Timeline,
+  AutoAwesome, Cable, Dns, FactCheckOutlined, FlagOutlined, GitHub, History, Keyboard, PlaylistAddCheck, Person, ReportGmailerrorred, Shield, Timeline,
   Tune,
 } from '@mui/icons-material';
 import { Box, Dialog, DialogContent, DialogTitle, GlobalStyles, Stack, Typography } from '@mui/material';
@@ -22,6 +22,7 @@ export const PAGES = [
   { path: '/exceptions', label: 'Exceptions', key: 'e', icon: Shield, section: 'Rules' },
   { path: '/runs', label: 'Runs', key: 'r', icon: History, section: 'History' },
   { path: '/activity', label: 'Activity', key: 'a', icon: Timeline, section: 'History' },
+  { path: '/corrections', label: 'Corrections', key: 't', icon: FactCheckOutlined, section: 'History' },
   { path: '/claude', label: 'Claude (MCP)', key: 'm', icon: AutoAwesome, setup: true },
   { path: '/integrations', label: 'Integrations', key: 'n', icon: Cable, setup: true },
 ];
